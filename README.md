@@ -1,2 +1,13 @@
-# fraction-quest
+# Fraction Quest
 
+A practice game for Grade 4 Fractions (CBA 4 / TEKS 4.3) plus multiply/divide word problems.
+Every round makes new numbers and stories. Points, levels, streaks, sounds, and a boss battle.
+
+**Play:** https://aolea1441-spec.github.io/fraction-quest/
+
+On iPhone/iPad: open the link in Safari → Share → Add to Home Screen.
+Progress is saved on each device separately.
+
+## Changelog
+- v1.1 (2026-12-05) Sound fix: WAV + `<audio>` playback so iPad plays sounds.
+- v1.0 (2026-12-05) First build: 4 worlds + boss, 14 question generators, points/levels/streaks, grown-up progress view.
