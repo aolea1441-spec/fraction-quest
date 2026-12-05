@@ -6,11 +6,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Fraction Quest">
 <title>Fraction Quest</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <!--
 Fraction Quest — family-made practice game for TX Grade 4 fractions (TEKS 4.3) + 4.4 word problems.
 CHANGELOG
+v2.1 (2026-12-05) Shareable: player types their own name (no default name); "Change player name" link; no outside font downloads (zero outside connections); Reset also clears the name.
 v2.0 (2026-12-05) Teacher feedback build:
   - Every wrong choice explains WHY it is wrong (the specific mistake), plus how to solve it
   - Right answers explain why they are right
@@ -27,13 +26,13 @@ v1.0 (2026-12-05) First build: 4 worlds + boss, 14 generators, points/levels/str
 /* VOICE: cheerful arcade for a 9-year-old; big, bouncy, never scolding
    IDEA: a handheld game cartridge — sky-blue world, white game card housing
    PICTURE: Pip the pizza-slice mascot on home, Mixup the Slime as boss
-   COLOUR and TYPE: sky blue ground, sunshine yellow, coral, green for right; Baloo 2 + Nunito
+   COLOUR and TYPE: sky blue ground, sunshine yellow, coral, green for right; system rounded fonts (no outside downloads)
    LAYOUT: one column, giant tap targets, 2-up answer grid on iPad, stacks on phones */
 :root{color-scheme:light dark;--bg:light-dark(#47bff2,#0b2233);--card:light-dark(#fff,#16384d);--ink:light-dark(#13222c,#f1f7fa);--soft:light-dark(#5b6c78,#a8c0ce);--line:light-dark(#d8e5ec,#2b5068);--sun:#ffd23f;--hot:#ff5d73;--go:#1fb36a;--sky2:light-dark(#8fdcff,#123247)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body{margin:0;background:var(--bg) radial-gradient(circle at 15% 8%,var(--sky2) 0 60px,transparent 61px) no-repeat;color:var(--ink);font:600 17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
-h1,h2,h3,.big{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+body{margin:0;background:var(--bg) radial-gradient(circle at 15% 8%,var(--sky2) 0 60px,transparent 61px) no-repeat;color:var(--ink);font:600 17px/1.5 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.big{font-family:ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",system-ui,sans-serif;font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
 .fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;font-weight:800;margin:0 .12em;font-size:.95em}
@@ -68,6 +67,7 @@ main{max-width:900px;margin:auto;padding:0 max(4vw,14px) 30px}
 .hero p{margin:.4em 0 0;color:var(--soft)}
 .pip{width:150px;animation:bob 2.4s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-8px) rotate(-3deg)}}
+.nameForm input{flex:1 1 200px;font-size:20px}
 .goal{margin-top:14px;height:18px;border-radius:9px;background:var(--line);overflow:hidden}
 .goal i{display:block;height:100%;background:var(--go);border-radius:9px;transition:width .4s}
 .lbl{font-size:14px;color:var(--soft);margin-top:4px}
@@ -89,10 +89,12 @@ main{max-width:900px;margin:auto;padding:0 max(4vw,14px) 30px}
 <section id="home" class="scr">
   <div class="card hero">
     <div>
-      <h1>Hi, <span id="nm">Izzy</span>! Let's beat the fractions test.</h1>
+      <h1 id="hiLine">Hi, <span id="nm"></span>! Let's beat the fractions test.</h1>
+      <form id="nameForm" class="nameForm" hidden><label for="nameFirst" class="big" style="font-size:clamp(26px,4vw,38px)">Hi! What's your name?</label><div class="row" style="margin-top:8px"><input id="nameFirst" maxlength="16" autocomplete="off" placeholder="Type your first name"><button class="btn" type="submit">Let's go!</button></div></form>
       <p>Every question has brand-new numbers. The game learns what you need to practice.</p>
       <div class="goal" aria-hidden="true"><i id="goalBar" style="width:0"></i></div>
       <div class="lbl" id="goalTxt">Today: 0 of 20 right answers</div>
+      <button class="lbl" id="chgName" style="background:none;padding:6px 0;min-height:44px;text-decoration:underline">Not you? Change player name</button>
     </div>
     <svg class="pip" viewBox="0 0 120 120" aria-hidden="true"><path d="M18 22Q60 2 102 22L60 114Z" fill="#ffd23f" stroke="#c4661c" stroke-width="5" stroke-linejoin="round"/><path d="M18 22Q60 2 102 22L97 33Q60 15 23 33Z" fill="#e8913a"/><circle cx="46" cy="74" r="7" fill="#ff5d73"/><circle cx="74" cy="60" r="6" fill="#ff5d73"/><circle cx="60" cy="90" r="4" fill="#ff5d73"/><circle cx="49" cy="44" r="7" fill="#fff"/><circle cx="71" cy="44" r="7" fill="#fff"/><circle cx="50" cy="45" r="3.5" fill="#222"/><circle cx="70" cy="45" r="3.5" fill="#222"/><path d="M50 56Q60 64 70 56" stroke="#222" stroke-width="4" fill="none" stroke-linecap="round"/></svg>
   </div>
@@ -117,7 +119,7 @@ main{max-width:900px;margin:auto;padding:0 max(4vw,14px) 30px}
 #qp{font-size:clamp(20px,3vw,25px);line-height:1.5}
 #qv{margin:12px 0}#qv:empty{display:none}
 #qv svg,.exv svg{width:100%;max-width:560px;display:block;color:var(--ink)}
-svg text{font:800 22px Nunito,sans-serif;fill:currentColor}
+svg text{font:800 22px ui-rounded,system-ui,sans-serif;fill:currentColor}
 .exv{margin:10px 0}.exv:empty{display:none}
 table.t{border-collapse:collapse;font-size:19px;min-width:260px}.t td,.t th{padding:8px 16px;border-bottom:2px solid var(--line);text-align:left}.t th{font-size:14px;color:var(--soft)}
 .blank{display:inline-block;min-width:1.6em;border-bottom:3px dashed var(--hot);text-align:center;color:var(--hot)}
@@ -172,7 +174,7 @@ input{font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:2p
 footer{text-align:center;color:#fff;font-size:13px;padding:0 16px 24px;opacity:.95;max-width:700px;margin:auto}
 .conf{position:fixed;top:-20px;width:12px;height:16px;z-index:9;pointer-events:none;animation:fall 1.6s ease-in forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
-.pop{position:fixed;left:50%;top:40%;transform:translateX(-50%);font:800 48px "Baloo 2",sans-serif;color:var(--sun);text-shadow:0 3px 0 #c4661c;pointer-events:none;z-index:9;animation:pop 1s ease-out forwards}
+.pop{position:fixed;left:50%;top:40%;transform:translateX(-50%);font:800 48px ui-rounded,system-ui,sans-serif;color:var(--sun);text-shadow:0 3px 0 #c4661c;pointer-events:none;z-index:9;animation:pop 1s ease-out forwards}
 @keyframes pop{to{transform:translate(-50%,-90px);opacity:0}}
 @media(max-width:600px){.sk{grid-template-columns:minmax(0,1fr) 84px}.sk .m{grid-column:1/-1}}
 </style>
@@ -192,7 +194,7 @@ footer{text-align:center;color:#fff;font-size:13px;padding:0 16px 24px;opacity:.
   <div class="row"><button class="btn" id="statsHome">Back to game</button><button class="btn alt" id="reset">Reset all progress</button></div>
 </section>
 </main>
-<footer>v2.0 · Family-made practice, not a school or district resource · TX Grade 4 fractions (TEKS 4.3) and word problems · New numbers every question</footer>
+<footer>v2.1 · Family-made practice, not a school or district resource · TX Grade 4 fractions (TEKS 4.3) and word problems · New numbers every question</footer>
 
 <script>
 {
@@ -379,7 +381,7 @@ const WORLDS=[{id:'dec',name:'Decompose It',sub:'Break fractions apart',col:'#ff
 const ALLSK=Object.keys(GEN);
 
 /* ---------- state ---------- */
-const KEY='fractionQuest.v1';let S={pts:0,best:0,streak:0,stars:{},sk:{},day:'',today:0,name:'Izzy',muted:false,answered:0};
+const KEY='fractionQuest.v1';let S={pts:0,best:0,streak:0,stars:{},sk:{},day:'',today:0,name:'',muted:false,answered:0};
 try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 for(const k in S.sk){const v=S.sk[k];if(Array.isArray(v))S.sk[k]={t:v[0],r:v[1],h:[],lv:1,c:0,w:0}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -408,7 +410,7 @@ function pop(t){const p=document.createElement('div');p.className='pop';p.textCo
 /* ---------- screens ---------- */
 function show(id){document.querySelectorAll('.scr').forEach(s=>s.hidden=s.id!==id);window.scrollTo(0,0);if(id==='home')renderHome();if(id==='stats')renderStats()}
 function hud(){$('#hPts').innerHTML=`${S.pts} <small>pts</small>`;$('#hLvl').textContent='Level '+lvl(S.pts);$('#snd').textContent=S.muted?'Sound off':'Sound on';$('#stk').textContent='Streak '+S.streak}
-function renderHome(){$('#nm').textContent=S.name;const g=Math.min(S.today,20);$('#goalBar').style.width=g/20*100+'%';$('#goalTxt').textContent=S.today>=20?`Daily goal done! ${S.today} right answers today.`:`Today: ${S.today} of 20 right answers`;
+function renderHome(){$('#nm').textContent=S.name;const has=!!S.name;$('#hiLine').hidden=!has;$('#nameForm').hidden=has;$('#chgName').hidden=!has;const g=Math.min(S.today,20);$('#goalBar').style.width=g/20*100+'%';$('#goalTxt').textContent=S.today>=20?`Daily goal done! ${S.today} right answers today.`:`Today: ${S.today} of 20 right answers`;
   $('#worlds').innerHTML=WORLDS.map(w=>{const s=S.stars[w.id]||0;return `<button class="w" data-w="${w.id}" style="background:${w.col}"><div><h3>${w.name}</h3><span>${w.sub}</span></div><div class="st">${starH(s)}</div></button>`}).join('');hud()}
 function renderStats(){$('#nameIn').value=S.name;
   $('#sumLine').innerHTML=`<p><b>${S.pts}</b> points · Level ${lvl(S.pts)} · ${S.answered} questions answered · Best streak ${S.best}</p>`;
@@ -477,9 +479,11 @@ $('#qc').addEventListener('click',e=>{const b=e.target.closest('.ch');if(!b||R.d
 $('#check').onclick=()=>{if(!R.done&&R.sel.size===R.need)grade()};
 $('#fb').addEventListener('click',e=>{if(e.target.id==='nextBtn')next()});
 $('#end').addEventListener('click',e=>{if(e.target.id==='again')start(R.mode,R.wid);if(e.target.id==='homeBtn')show('home')});
-$('#nameIn').addEventListener('input',e=>{S.name=e.target.value.trim()||'Izzy';save()});
+$('#nameIn').addEventListener('input',e=>{S.name=e.target.value.trim().slice(0,16);save()});
+$('#nameForm').addEventListener('submit',e=>{e.preventDefault();S.name=$('#nameFirst').value.trim().slice(0,16);save();sfx('ok');renderHome()});
+$('#chgName').onclick=()=>{$('#nameFirst').value=S.name;$('#hiLine').hidden=true;$('#nameForm').hidden=false;$('#nameFirst').focus()};
 let armed=false;$('#reset').onclick=()=>{if(!armed){armed=true;$('#reset').textContent='Tap again to erase everything';setTimeout(()=>{armed=false;$('#reset').textContent='Reset all progress'},3000);return}
-  const n=S.name;S={pts:0,best:0,streak:0,stars:{},sk:{},day:today(),today:0,name:n,muted:S.muted,answered:0};save();armed=false;$('#reset').textContent='Reset all progress';renderStats();hud()};
+  S={pts:0,best:0,streak:0,stars:{},sk:{},day:today(),today:0,name:'',muted:S.muted,answered:0};save();armed=false;$('#reset').textContent='Reset all progress';renderStats();hud()};
 show('home');
 }
 </script>
