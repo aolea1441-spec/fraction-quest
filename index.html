@@ -4,15 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fraction Quest">
 <title>Fraction Quest</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <!--
-Fraction Quest — study game for Grade 4 Fractions CBA 4 (TEKS 4.3 + 4.4 word problems)
+Fraction Quest — family-made practice game for TX Grade 4 fractions (TEKS 4.3) + 4.4 word problems.
 CHANGELOG
-v1.1 (2026-12-05) Sound fix: WAV + <audio> playback so iPad plays sounds (Web Audio was silent).
-v1.0 (2026-12-05) First build: 4 worlds + boss, 14 question generators with fresh numbers each time,
-  points/levels/streaks, Web Audio sounds, confetti, per-skill stats for grown-ups, progress saved on the device.
+v2.0 (2026-12-05) Teacher feedback build:
+  - Every wrong choice explains WHY it is wrong (the specific mistake), plus how to solve it
+  - Right answers explain why they are right
+  - Picture models (bars, circles, number lines) on some questions, none on others; explanations show models
+  - New Mixed Numbers world: mixed -> improper, improper -> mixed, read a model, pick TWO equal
+  - Adaptive: practices weak skills more; numbers get harder after 3 right in a row, easier after 2 misses
+  - "Try one like it" after every miss; Hint button (half points)
+  - Practice Forever (endless, adaptive) and 20-question Practice Test with full review at the end
+  - Footer note: family-made, not a school or district resource
+v1.1 (2026-12-05) Sound fix: WAV + <audio> playback so iPad plays sounds.
+v1.0 (2026-12-05) First build: 4 worlds + boss, 14 generators, points/levels/streaks, grown-up stats.
 -->
 <style>
 /* VOICE: cheerful arcade for a 9-year-old; big, bouncy, never scolding
@@ -22,13 +31,14 @@ v1.0 (2026-12-05) First build: 4 worlds + boss, 14 question generators with fres
    LAYOUT: one column, giant tap targets, 2-up answer grid on iPad, stacks on phones */
 :root{color-scheme:light dark;--bg:light-dark(#47bff2,#0b2233);--card:light-dark(#fff,#16384d);--ink:light-dark(#13222c,#f1f7fa);--soft:light-dark(#5b6c78,#a8c0ce);--line:light-dark(#d8e5ec,#2b5068);--sun:#ffd23f;--hot:#ff5d73;--go:#1fb36a;--sky2:light-dark(#8fdcff,#123247)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg) radial-gradient(circle at 15% 8%,var(--sky2) 0 60px,transparent 61px) no-repeat;color:var(--ink);font:600 17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 h1,h2,h3,.big{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
 .fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;font-weight:800;margin:0 .12em;font-size:.95em}
 .fr b:first-child{border-bottom:.12em solid currentColor;padding:0 .18em .1em}.fr b+b{padding-top:.1em}
+.mx{white-space:nowrap}.mx>b{font-size:1.25em;vertical-align:middle;margin-right:.05em}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -61,10 +71,10 @@ main{max-width:900px;margin:auto;padding:0 max(4vw,14px) 30px}
 .goal{margin-top:14px;height:18px;border-radius:9px;background:var(--line);overflow:hidden}
 .goal i{display:block;height:100%;background:var(--go);border-radius:9px;transition:width .4s}
 .lbl{font-size:14px;color:var(--soft);margin-top:4px}
-.worlds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
+.worlds{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:16px}
 .w{border-radius:24px;padding:18px;text-align:left;color:#fff;min-height:120px;box-shadow:0 6px 0 #0003;display:flex;flex-direction:column;justify-content:space-between;transition:transform .12s}
 .w:active{transform:translateY(4px);box-shadow:0 2px 0 #0003}
-.w h3{font-size:26px}.w span{font-size:15px;opacity:.95}.w .st{font-size:22px;letter-spacing:2px;color:var(--sun)}
+.dim{opacity:.3}.w h3{font-size:26px}.w span{font-size:15px;opacity:.95}.w .st{font-size:22px;letter-spacing:2px;color:var(--sun)}
 .boss{width:100%;margin-top:14px;background:#1d5e33;display:grid;grid-template-columns:90px minmax(0,1fr);gap:14px;align-items:center}
 .boss svg{width:90px}
 .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
@@ -72,13 +82,15 @@ main{max-width:900px;margin:auto;padding:0 max(4vw,14px) 30px}
 .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #c99a00}
 .btn.alt{background:var(--card);color:var(--ink);box-shadow:0 5px 0 #0002}
 .btn:disabled{opacity:.45}
-@media(max-width:600px){.hero{grid-template-columns:minmax(0,1fr) 90px}.pip{width:90px}.worlds{grid-template-columns:minmax(0,1fr)}.w{min-height:96px}}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:14px}
+.modes .btn{text-align:left}.modes .btn small{display:block;font-weight:700;font-size:14px;opacity:.75}
+@media(max-width:600px){.hero{grid-template-columns:minmax(0,1fr) 90px}.pip{width:90px}.w{min-height:96px}}
 </style>
 <section id="home" class="scr">
   <div class="card hero">
     <div>
       <h1>Hi, <span id="nm">Izzy</span>! Let's beat the fractions test.</h1>
-      <p>Every round has brand-new numbers. Get answers right to earn points and level up.</p>
+      <p>Every question has brand-new numbers. The game learns what you need to practice.</p>
       <div class="goal" aria-hidden="true"><i id="goalBar" style="width:0"></i></div>
       <div class="lbl" id="goalTxt">Today: 0 of 20 right answers</div>
     </div>
@@ -86,9 +98,11 @@ main{max-width:900px;margin:auto;padding:0 max(4vw,14px) 30px}
   </div>
   <div class="worlds" id="worlds"></div>
   <button class="card w boss" id="bossBtn"><svg viewBox="0 0 120 100" aria-hidden="true"><ellipse cx="60" cy="93" rx="40" ry="6" fill="#0004"/><path d="M15 86Q8 30 60 18Q112 30 105 86Z" fill="#6bdc77" stroke="#0f3d1c" stroke-width="4"/><path d="M36 26L28 6L48 20ZM84 26L92 6L72 20Z" fill="#ffd23f" stroke="#0f3d1c" stroke-width="3"/><circle cx="45" cy="50" r="10" fill="#fff"/><circle cx="75" cy="50" r="10" fill="#fff"/><circle cx="47" cy="53" r="4.5" fill="#111"/><circle cx="73" cy="53" r="4.5" fill="#111"/><path d="M42 70Q60 82 78 70" stroke="#0f3d1c" stroke-width="4" fill="none" stroke-linecap="round"/></svg><div><h3>Boss Battle: Mixup the Slime</h3><span>Questions from every world. Double points! Knock out all 8 hearts.</span></div></button>
-  <div class="row">
-    <button class="btn" id="weakBtn">Practice my tricky ones</button>
-    <button class="btn alt" id="statsBtn">Grown-ups: progress</button>
+  <div class="modes">
+    <button class="btn" id="endlessBtn">Practice Forever<small>Never runs out. Picks what you need.</small></button>
+    <button class="btn" id="testBtn">Practice Test<small>20 questions, like the real test</small></button>
+    <button class="btn" id="weakBtn">My Tricky Ones<small>Only the skills you miss most</small></button>
+    <button class="btn alt" id="statsBtn">Grown-ups<small>Progress by skill</small></button>
   </div>
 </section>
 
@@ -100,15 +114,19 @@ main{max-width:900px;margin:auto;padding:0 max(4vw,14px) 30px}
 .bossBox svg{width:80px;flex:none}
 .hp{display:flex;gap:4px;flex-wrap:wrap}.hp i{width:22px;height:20px;background:var(--hot);clip-path:path('M11 19L2 10A5 5 0 0 1 11 4A5 5 0 0 1 20 10Z')}.hp i.off{background:#0003}
 .shake{animation:shake .4s}@keyframes shake{25%{transform:translateX(-8px) rotate(-6deg)}75%{transform:translateX(8px) rotate(6deg)}}
-#qp{font-size:clamp(20px,3vw,25px);line-height:1.45}
+#qp{font-size:clamp(20px,3vw,25px);line-height:1.5}
 #qv{margin:12px 0}#qv:empty{display:none}
-#qv svg{width:100%;max-width:560px;display:block;color:var(--ink)}
-#qv svg text{font:800 22px Nunito,sans-serif;fill:currentColor}
+#qv svg,.exv svg{width:100%;max-width:560px;display:block;color:var(--ink)}
+svg text{font:800 22px Nunito,sans-serif;fill:currentColor}
+.exv{margin:10px 0}.exv:empty{display:none}
 table.t{border-collapse:collapse;font-size:19px;min-width:260px}.t td,.t th{padding:8px 16px;border-bottom:2px solid var(--line);text-align:left}.t th{font-size:14px;color:var(--soft)}
 .blank{display:inline-block;min-width:1.6em;border-bottom:3px dashed var(--hot);text-align:center;color:var(--hot)}
 .note{color:var(--hot);font-weight:800;margin:6px 0 0}
+.hintRow{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;margin-top:10px}
+#hintBtn{min-height:44px;padding:8px 16px;border-radius:14px;background:light-dark(#eef6fb,#1d4560);font-weight:800}
+#hint{margin:0;padding:8px 14px;border-radius:14px;background:light-dark(#fff7d6,#3b3415);flex:1 1 240px}
 .chs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
-.ch{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:12px 14px;min-height:68px;font-size:21px;font-weight:800;text-align:center;line-height:1.6;box-shadow:0 4px 0 var(--line);transition:transform .1s}
+.ch{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:12px 14px;min-height:68px;font-size:21px;font-weight:800;text-align:center;line-height:1.7;box-shadow:0 4px 0 var(--line);transition:transform .1s}
 .ch:active{transform:translateY(3px)}
 .ch.sel{border-color:#3a86ff;box-shadow:0 4px 0 #3a86ff;background:light-dark(#e8f1ff,#1d3f66)}
 .ch.good{border-color:var(--go);background:var(--go);color:#fff;box-shadow:0 4px 0 #13824b}
@@ -119,8 +137,10 @@ table.t{border-collapse:collapse;font-size:19px;min-width:260px}.t td,.t th{padd
 .fb{margin-top:16px;border-radius:22px;padding:16px 18px;border:3px solid}
 .fb.ok{border-color:var(--go);background:light-dark(#e3f8ed,#173f2e)}
 .fb.no{border-color:var(--hot);background:light-dark(#fff0f2,#3d1d27)}
-.fb h3{font-size:28px}.fb p{margin:.4em 0 .8em;font-size:18px;line-height:1.7}
-details summary{cursor:pointer;color:var(--soft);margin:.4em 0}
+.fb h3{font-size:28px}.fb p,.fb li{font-size:18px;line-height:1.8}.fb p{margin:.5em 0}
+.tag{display:inline-block;font-size:13px;font-weight:800;padding:2px 10px;border-radius:999px;margin-right:6px;vertical-align:middle;color:#fff}
+.tag.x{background:var(--hot)}.tag.y{background:var(--go)}.tag.h{background:#3a86ff}
+.up{color:#0a7a45;font-weight:800}
 @media(max-width:600px){.chs{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section id="play" class="scr" hidden>
@@ -130,6 +150,7 @@ details summary{cursor:pointer;color:var(--soft);margin:.4em 0}
     <div id="qp"></div>
     <div id="qv"></div>
     <p class="note" id="multi" hidden></p>
+    <div class="hintRow"><button id="hintBtn">Hint</button><p id="hint" hidden></p></div>
     <div class="chs" id="qc"></div>
     <button class="btn" id="check" hidden disabled>Check my answer</button>
     <div class="fb" id="fb" hidden></div>
@@ -140,33 +161,38 @@ details summary{cursor:pointer;color:var(--soft);margin:.4em 0}
 .end{text-align:center}.end h2{font-size:clamp(34px,6vw,52px)}
 .stars{font-size:64px;color:var(--sun);letter-spacing:6px;text-shadow:0 3px 0 #c99a00}
 .end .row{justify-content:center}
-.sk{display:grid;grid-template-columns:minmax(0,1fr) 70px minmax(80px,2fr);gap:8px 12px;align-items:center;margin-top:12px}
+.rev{text-align:left;margin-top:20px;display:grid;gap:12px}
+.rev .item{border:3px solid var(--line);border-radius:18px;padding:12px 16px;line-height:1.8}
+.rev .item.ok{border-color:var(--go)}.rev .item.no{border-color:var(--hot)}
+.sk{display:grid;grid-template-columns:minmax(0,1fr) 92px minmax(80px,2fr);gap:8px 12px;align-items:center;margin-top:12px}
 .sk .m{height:14px;background:var(--line);border-radius:7px;overflow:hidden}.sk .m i{display:block;height:100%}
-.sk .n{text-align:right;white-space:nowrap}
+.sk .n{text-align:right;white-space:nowrap;font-size:15px}
 .tips{margin:16px 0 0;padding-left:1.2em;color:var(--soft)}
 input{font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);min-height:44px}
-footer{text-align:center;color:#fff;font-size:13px;padding:0 16px 24px;opacity:.9}
+footer{text-align:center;color:#fff;font-size:13px;padding:0 16px 24px;opacity:.95;max-width:700px;margin:auto}
 .conf{position:fixed;top:-20px;width:12px;height:16px;z-index:9;pointer-events:none;animation:fall 1.6s ease-in forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
 .pop{position:fixed;left:50%;top:40%;transform:translateX(-50%);font:800 48px "Baloo 2",sans-serif;color:var(--sun);text-shadow:0 3px 0 #c4661c;pointer-events:none;z-index:9;animation:pop 1s ease-out forwards}
 @keyframes pop{to{transform:translate(-50%,-90px);opacity:0}}
+@media(max-width:600px){.sk{grid-template-columns:minmax(0,1fr) 84px}.sk .m{grid-column:1/-1}}
 </style>
 <section id="end" class="scr end card" hidden></section>
 <section id="stats" class="scr card" hidden>
   <h2>Progress for grown-ups</h2>
-  <p class="lbl">Saved on this device only. Accuracy below 70% means that skill needs more practice.</p>
+  <p class="lbl">Saved on this device only. Under 70% means that skill needs more practice. "Lvl" is how hard the numbers are right now (1 to 3); it goes up after 3 right in a row and down after 2 misses.</p>
   <div id="sumLine"></div>
   <div class="sk" id="skList"></div>
   <ul class="tips">
-    <li>Watch for <b>different-size wholes</b>: 3/4 of a small sandwich vs 2/8 of a large one means you can't tell who ate more.</li>
-    <li><b>Remainders</b>: "how many vans needed" means round up; "how many full boxes" means don't.</li>
-    <li>When adding fractions with the same bottom number, add the tops only; the bottom stays the same.</li>
+    <li><b>Different-size wholes</b>: 3/4 of a small sandwich vs 2/8 of a large one means you can't tell who ate more.</li>
+    <li><b>Remainders</b>: "how many vans are needed" means round up; "how many full boxes" means don't.</li>
+    <li><b>Adding</b>: same bottom number, add the tops only.</li>
+    <li><b>Mixed numbers</b>: whole × bottom + top, over the same bottom.</li>
   </ul>
   <div class="row"><label>Player name <input id="nameIn" maxlength="16"></label></div>
   <div class="row"><button class="btn" id="statsHome">Back to game</button><button class="btn alt" id="reset">Reset all progress</button></div>
 </section>
 </main>
-<footer>v1.1 · Practice for Grade 4 Fractions CBA 4 · New numbers every round</footer>
+<footer>v2.0 · Family-made practice, not a school or district resource · TX Grade 4 fractions (TEKS 4.3) and word problems · New numbers every question</footer>
 
 <script>
 {
@@ -176,131 +202,194 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const gcd=(a,b)=>b?gcd(b,a%b):a, lcm=(a,b)=>a*b/gcd(a,b);
 const F=(n,d)=>`<span class="fr"><b>${n}</b><b>${d}</b></span>`;
+const MX=(w,n,d)=>`<span class="mx"><b>${w}</b>${F(n,d)}</span>`;
 const eq=(a,b)=>a[0]*b[1]===b[0]*a[1];
 const cmp=(a,b)=>{const x=a[0]*b[1],y=b[0]*a[1];return x<y?'<':x>y?'>':'='};
 const symH=s=>s==='<'?'&lt;':s==='>'?'&gt;':'=';
+const word=s=>s==='<'?'less than':s==='>'?'more than':'equal to';
 const toL=(f,L)=>f[1]===L?F(...f):`${F(...f)} = ${F(f[0]*L/f[1],L)}`;
 const NAMES=['Ava','Mateo','Priya','Jaylen','Sofia','Noah','Zara','Diego','Mia','Kenji','Lena','Omar','Ruby','Eli','Nina','Caleb','Amara','Luca'];
 const two=()=>shuf(NAMES).slice(0,2);
 const DEN=[2,3,4,5,6,8,10,12];
+const DL=lv=>lv===1?[2,3,4,5,6,8]:lv===2?[4,5,6,8,10]:[6,8,10,12];
+const M=()=>Math.random()<.5;
 const randFrac=(D=DEN)=>{const d=pick(D);return [ri(1,d-1),d]};
-function opts(right,wrongs,n=4){const seen=new Set([right]),w=[];for(const x of wrongs){if(!seen.has(x)){seen.add(x);w.push(x)}if(w.length>=n-1)break}return shuf([{h:right,ok:true},...w.map(h=>({h,ok:false}))])}
-const fl=(list,u='')=>list.filter(x=>x[0]>0&&x[1]>0).map(x=>F(...x)+u);
+const Y='#ffd23f',P='#ff8fa3',G='#b9c4cc',T='#8fe0b0';
+const s_=w=>w>1?'s':'';
+const starH=n=>'★'.repeat(n)+`<span class="dim">${'★'.repeat(3-n)}</span>`;
+function opts(right,wrongs,n=4){const seen=new Set([right]),w=[];for(const x of wrongs){if(!x||seen.has(x[0]))continue;seen.add(x[0]);w.push(x);if(w.length>=n-1)break}return shuf([{h:right,ok:true},...w.map(([h,why])=>({h,ok:false,why}))])}
+const W=(n,d,why,u='')=>n>0&&d>0?[F(n,d)+u,why]:null;
 function split(n,k){const p=[];let left=n;for(let i=k;i>1;i--){const x=ri(1,left-(i-1));p.push(x);left-=x}p.push(left);return p}
 const sumH=(p,d)=>p.map(x=>F(x,d)).join(' + ');
-function bar(n,d){const w=480/d;let r='';for(let i=0;i<d;i++)r+=`<rect x="${4+i*w}" y="4" width="${w}" height="56" fill="${i<n?'#ffd23f':'none'}" stroke="currentColor" stroke-width="3"/>`;return `<svg viewBox="0 0 488 64" role="img" aria-label="${n} of ${d} parts shaded">${r}</svg>`}
+
+/* ---------- picture models ---------- */
+function bars(d,segs){const fills=[];segs.forEach(([c,col])=>{for(let i=0;i<c;i++)fills.push(col)});const B=Math.max(1,Math.ceil(fills.length/d)),w=480/d;let r='';
+  for(let b=0;b<B;b++)for(let i=0;i<d;i++)r+=`<rect x="${4+i*w}" y="${4+b*50}" width="${w}" height="40" fill="${fills[b*d+i]||'none'}" stroke="currentColor" stroke-width="3"/>`;
+  return `<svg viewBox="0 0 488 ${B*50+4}" role="img" aria-label="fraction bar model">${r}</svg>`}
+function pies(n,d){const C=Math.max(1,Math.ceil(n/d));let s='';for(let c=0;c<C;c++){const cx=50+c*105,cy=50,A=t=>[cx+44*Math.cos(t*2*Math.PI/d-Math.PI/2),cy+44*Math.sin(t*2*Math.PI/d-Math.PI/2)];
+  for(let i=0;i<d;i++){const [x0,y0]=A(i),[x1,y1]=A(i+1);s+=`<path d="M${cx} ${cy}L${x0.toFixed(1)} ${y0.toFixed(1)}A44 44 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}Z" fill="${c*d+i<n?Y:'none'}" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>`}}
+  return `<svg viewBox="0 0 ${C*105} 100" style="max-width:${Math.min(560,C*140)}px" role="img" aria-label="circle model">${s}</svg>`}
+const model=(n,d)=>d<=8?pies(n,d):bars(d,[[n,Y]]);
 function nline(n,d){const x0=30,x1=570;let t='';for(let i=0;i<=d;i++){const x=x0+(x1-x0)*i/d,e=i===0||i===d;t+=`<line x1="${x}" x2="${x}" y1="${e?26:33}" y2="${e?64:57}"/>`}const px=x0+(x1-x0)*n/d;return `<svg viewBox="0 0 600 96" role="img" aria-label="number line from 0 to 1 with a point"><g stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="${x0}" x2="${x1}" y1="45" y2="45"/>${t}</g><circle cx="${px}" cy="45" r="11" fill="#ff5d73" stroke="#fff" stroke-width="3"/><text x="${x0}" y="90" text-anchor="middle">0</text><text x="${x1}" y="90" text-anchor="middle">1</text></svg>`}
-function genPair(){for(;;){let a,b;const t=Math.random();
+function cmpBars(a,b){let r='';[[a,0],[b,1]].forEach(([f,row])=>{const w=410/f[1];r+=`<text x="36" y="${row*56+33}" text-anchor="middle">${f[0]}/${f[1]}</text>`;for(let i=0;i<f[1];i++)r+=`<rect x="${74+i*w}" y="${row*56+6}" width="${w}" height="40" fill="${i<f[0]?(row?P:Y):'none'}" stroke="currentColor" stroke-width="3"/>`});return `<svg viewBox="0 0 490 116" role="img" aria-label="two fraction bars, same size wholes">${r}</svg>`}
+
+/* ---------- question generators (lv = 1 easy .. 3 hard) ---------- */
+function unitSum(lv){const d=pick(lv===1?[4,5,6]:[5,6,8,10]),n=ri(3,Math.min(d-1,7)),a=ri(2,n-1),show=lv===1||M();
+  const s=k=>Array(k).fill(F(1,d)).join(' + ')+' = '+F(k,d);
+  return {skill:'unit',p:show?'Which shows the shaded part as a sum of its <em>unit fractions</em>?':`Which shows ${F(n,d)} as a sum of <em>unit fractions</em>?`,v:show?bars(d,[[n,Y]]):'',
+  c:opts(s(n),[[s(n+1),`That adds ${n+1} pieces, which makes ${F(n+1,d)}. ${show?'Count the shaded parts again':'Look at the top number'}: there are ${n}.`],[F(a,d)+' + '+F(n-a,d)+' = '+F(n,d),`It does add up to ${F(n,d)}, but ${F(a,d)} is not a unit fraction. A unit fraction always has 1 on top.`],[s(n-1),`That's only ${n-1} pieces, which makes ${F(n-1,d)}. You need ${n}.`]]),
+  ex:`A unit fraction has 1 on top. ${F(n,d)} means ${n} pieces that are each ${F(1,d)}, so add ${F(1,d)} exactly ${n} times.`,exv:show?'':bars(d,[[n,Y]])}}
+function decomp(lv){let d,n;if(Math.random()<(lv===3?.5:.25)){d=pick([3,4,6]);n=ri(d+1,2*d+1)}else{d=pick(lv===1?[5,6,8]:[6,8,10,12]);n=ri(4,d-1)}
+  const k=pick([2,2,3]),p=split(n,k),right=sumH(p,d);
+  const bad=m=>{const q=split(m,k);return [sumH(q,d),`Add the tops: ${q.join(' + ')} = ${m}. You need ${n}.`]};
+  const wr=[bad(n+1),bad(n-1)];
+  if(d%2===0){const q=split(n,2);wr.push([F(q[0],d/2)+' + '+F(q[1],d/2),`The bottom number changed to ${d/2}. When you decompose ${F(n,d)}, every piece keeps the bottom number ${d}.`])}
+  wr.push(bad(n+2));
+  return {skill:'decomp',p:`Which is a way to decompose ${F(n,d)}?`,v:M()?bars(d,[[n,Y]]):'',c:opts(right,wr),ex:`Decompose means break apart. The tops must add up to ${n}, and every bottom stays ${d}: ${p.join(' + ')} = ${n}.`,exv:bars(d,p.map((x,i)=>[x,[Y,P,T][i]]))}}
+function decompMulti(){const d=pick([6,8,10,12]),n=ri(5,d-1),R=new Set(),Wm=new Map();
+  while(R.size<3)R.add(sumH(split(n,pick([2,3])),d));
+  while(Wm.size<2){const m=pick([n+1,n-1,n+2]),q=split(m,pick([2,3]));Wm.set(sumH(q,d),`Add the tops: ${q.join(' + ')} = ${m}, not ${n}.`)}
+  return {skill:'decomp',p:`Select <b>THREE</b> ways to decompose ${F(n,d)}.`,c:shuf([...[...R].map(h=>({h,ok:true})),...[...Wm].map(([h,why])=>({h,ok:false,why}))]),ex:`For each choice, add the tops. The right ones add up to exactly ${n}, with ${d} on the bottom.`}}
+function missing1(lv){const d=pick([6,8,10,12]),k=ri(2,3),known=Array.from({length:k},()=>ri(1,lv===1?2:3)),s=known.reduce((a,b)=>a+b,0),m=ri(1,lv===3?5:3),n=s+m;
+  const t=known.map(x=>F(x,d));t.splice(ri(0,k),0,'<span class="blank">?</span>');
+  const why=g=>g===n?`${F(n,d)} is the total. The missing piece is smaller: take away what you already have.`:g===s?`${F(s,d)} is what you already have. You need the part that's left.`:`Check it: ${s} + ${g} = ${s+g}, but the total must be ${n}.`;
+  return {skill:'missing',p:`What fraction is missing?<br>${t.join(' + ')} = ${F(n,d)}`,c:opts(F(m,d),[m+1,m-1,n,s,m+2].filter(g=>g>0).map(g=>[F(g,d),why(g)])),
+  ex:`Add what you know: ${known.join(' + ')} = ${s}. You need ${n}. ${n} − ${s} = ${m}, so the missing piece is ${F(m,d)}.`,exv:bars(d,[[s,Y],[m,P]])}}
+function missing2(){const d=pick([6,8,10]),known=Array.from({length:ri(3,5)},()=>ri(1,3)),s=known.reduce((a,b)=>a+b,0);let a,b,c,e;
+  do{a=ri(1,4);b=ri(1,4)}while(a===b);const m=a+b,n=s+m;
+  do{c=ri(1,6);e=ri(1,6)}while(new Set([a,b,c,e]).size<4||c+e===m);
+  const t=known.map(x=>F(x,d));t.splice(ri(0,t.length),0,'<span class="blank">?</span>');t.splice(ri(0,t.length),0,'<span class="blank">?</span>');
+  const why=x=>`The two missing tops must add up to ${m}. ${x} can't pair with any other choice to make ${m}.`;
+  return {skill:'missing',p:`Pick the <b>TWO</b> fractions that complete this:<br>${t.join(' + ')} = ${F(n,d)}`,c:shuf([{h:F(a,d),ok:true},{h:F(b,d),ok:true},{h:F(c,d),ok:false,why:why(c)},{h:F(e,d),ok:false,why:why(e)}]),
+  ex:`The known tops add up to ${s}. ${n} − ${s} = ${m}. The two missing tops must add up to ${m}: ${a} + ${b} = ${m}. So ${F(a,d)} and ${F(b,d)}.`}}
+function genPair(lv=2){const maxL=lv===3?24:12;for(;;){let a,b;const t=Math.random()*(lv===1?.72:1);
   if(t<.22){const d=pick([2,3,4,5,6]);const k=pick([2,3,4].filter(k=>d*k<=12));a=[ri(1,d-1),d];b=[a[0]*k,d*k]}
   else if(t<.45){b=pick([[1,2],[3,4],[2,3],[1,4]]);a=randFrac()}
   else if(t<.6){const d=pick(DEN.slice(2));a=[ri(1,d-1),d];b=[ri(1,d-1),d]}
   else if(t<.72){const n=ri(1,4);const ds=shuf(DEN.filter(d=>d>n));a=[n,ds[0]];b=[n,ds[1]]}
   else{a=randFrac();b=randFrac()}
-  if(a[0]===b[0]&&a[1]===b[1])continue;if(lcm(a[1],b[1])>24)continue;
+  if(a[0]===b[0]&&a[1]===b[1])continue;if(lcm(a[1],b[1])>maxL)continue;
   return Math.random()<.5?[a,b]:[b,a]}}
-
-/* ---------- question generators ---------- */
-function unitSum(){const d=pick([4,5,6,8,10]),n=ri(3,Math.min(d-1,7)),a=ri(1,n-1);
-  const s=k=>Array(k).fill(F(1,d)).join(' + ')+' = '+F(k,d);
-  return {skill:'unit',p:'Which shows the shaded part as a sum of its <em>unit fractions</em>?',v:bar(n,d),c:opts(s(n),[s(n+1),F(a,d)+' + '+F(n-a,d)+' = '+F(n,d),s(n-1)]),
-  ex:`${n} parts out of ${d} are shaded. Each part is ${F(1,d)} (a unit fraction always has 1 on top), so add ${F(1,d)} exactly ${n} times.`}}
-function decomp(){let d,n;if(Math.random()<.3){d=pick([3,4,6]);n=ri(d+1,2*d+1)}else{d=pick([5,6,8,10,12]);n=ri(4,d-1)}
-  const k=pick([2,2,3]),p=split(n,k),right=sumH(p,d),wr=[sumH(split(n+1,k),d),sumH(split(n-1,k),d),sumH(split(n+2,2),d)];
-  if(d%2===0){const q=split(n,2);wr.splice(1,0,F(q[0],d/2)+' + '+F(q[1],d/2))}
-  return {skill:'decomp',p:`Which is a way to decompose ${F(n,d)}?`,c:opts(right,wr),ex:`The tops must add up to ${n} and the bottom must stay ${d}: ${p.join(' + ')} = ${n}. So ${right} = ${F(n,d)}.`}}
-function decompMulti(){const d=pick([6,8,10,12]),n=ri(5,d-1);const R=new Set(),W=new Set();
-  while(R.size<3)R.add(sumH(split(n,pick([2,3])),d));
-  while(W.size<2)W.add(pick([()=>sumH(split(n+1,2),d),()=>sumH(split(n-1,3),d),()=>{const q=split(n,2);return sumH([...q,1],d)}])());
-  return {skill:'decomp',p:`Select <b>THREE</b> ways to decompose ${F(n,d)}.`,c:shuf([...[...R].map(h=>({h,ok:true})),...[...W].map(h=>({h,ok:false}))]),ex:`Add the tops of each choice. Only the ones whose tops add to exactly ${n} (with bottom ${d}) are right.`}}
-function missing1(){const d=pick([6,8,10,12]),k=ri(2,3),known=Array.from({length:k},()=>ri(1,3)),s=known.reduce((a,b)=>a+b,0),m=ri(1,4),n=s+m;
-  const t=known.map(x=>F(x,d));t.splice(ri(0,k),0,'<span class="blank">?</span>');
-  return {skill:'missing',p:`What fraction is missing?<br>${t.join(' + ')} = ${F(n,d)}`,c:opts(F(m,d),fl([[m+1,d],[m-1,d],[n,d],[s,d],[m+2,d]])),
-  ex:`Add what you know: ${known.join(' + ')} = ${s}. You need ${n}. ${n} − ${s} = ${m}, so the missing piece is ${F(m,d)}.`}}
-function missing2(){const d=pick([6,8,10]),known=Array.from({length:ri(3,5)},()=>ri(1,3)),s=known.reduce((a,b)=>a+b,0);let a,b,c,e;
-  do{a=ri(1,4);b=ri(1,4)}while(a===b);const m=a+b,n=s+m;
-  do{c=ri(1,6);e=ri(1,6)}while(new Set([a,b,c,e]).size<4||c+e===m);
-  const t=known.map(x=>F(x,d));t.splice(ri(0,t.length),0,'<span class="blank">?</span>');t.splice(ri(0,t.length),0,'<span class="blank">?</span>');
-  return {skill:'missing',p:`Pick the <b>TWO</b> fractions that complete this:<br>${t.join(' + ')} = ${F(n,d)}`,c:shuf([[a,1],[b,1],[c,0],[e,0]].map(x=>({h:F(x[0],d),ok:!!x[1]}))),
-  ex:`The known tops add to ${s}. ${n} − ${s} = ${m}. The two missing tops must add to ${m}: ${a} + ${b} = ${m}. So ${F(a,d)} and ${F(b,d)}.`}}
-function compare(){const [a,b]=genPair(),s=cmp(a,b),L=lcm(a[1],b[1]);
-  return {skill:'compare',p:`Pick &lt;, &gt;, or =<br><span style="font-size:1.4em">${F(...a)} <span class="blank">?</span> ${F(...b)}</span>`,sym:1,c:['<','=','>'].map(x=>({h:symH(x),ok:x===s})),
-  ex:`Make the bottoms match: ${toL(a,L)} and ${toL(b,L)}. ${a[0]*L/a[1]} ${symH(s)} ${b[0]*L/b[1]}, so ${F(...a)} ${symH(s)} ${F(...b)}.`}}
+function compare(lv){const [a,b]=genPair(lv),s=cmp(a,b),L=lcm(a[1],b[1]),x=a[0]*L/a[1],y=b[0]*L/b[1];
+  const tip=a[1]===b[1]?' Same-size pieces, so more pieces means more.':a[0]===b[0]?' Same number of pieces, but a bigger bottom number means smaller pieces.':'';
+  return {skill:'compare',p:`Pick &lt;, &gt;, or =<br><span style="font-size:1.4em">${F(...a)} <span class="blank">?</span> ${F(...b)}</span>`,v:M()?cmpBars(a,b):'',sym:1,
+  c:['<','=','>'].map(z=>({h:symH(z),ok:z===s,why:`${F(...a)} is not ${word(z)} ${F(...b)}. With matching bottoms: ${F(x,L)} and ${F(y,L)}. ${x} is ${word(s)} ${y}.${tip}`})),
+  ex:`Make the bottoms match: ${toL(a,L)} and ${toL(b,L)}. ${x} ${symH(s)} ${y}, so ${F(...a)} ${symH(s)} ${F(...b)}.${tip}`,exv:cmpBars(a,b)}}
 function famTable(){const fam=pick([[2,4,8],[3,6,12],[2,5,10],[2,3,4,6,12]]),L=fam.reduce(lcm),val=f=>f[0]*L/f[1],rf=()=>{const d=pick(fam);return [ri(1,d-1),d]};
   const ctx=pick([['biked','of their bike goal'],['read','of their book'],['swam','of their swim goal'],['ran','of a mile']]);
   const same=Math.random()<.5,fr=[];
   if(same){const d=pick(fam.slice(0,-1)),D=pick(fam.filter(x=>x>d&&x%d===0)),n=ri(1,d-1);fr.push([n,d],[n*D/d,D])}
   while(fr.length<4){const f=rf();if(!fr.some(g=>val(g)===val(f)))fr.push(f)}
-  const names=shuf(NAMES).slice(0,4),order=shuf([0,1,2,3]),max=Math.max(...fr.map(val));
+  const names=shuf(NAMES).slice(0,4),order=shuf([0,1,2,3]),max=Math.max(...fr.map(val)),bi=fr.findIndex(f=>val(f)===max);
   const rows=order.map(i=>`<tr><td>${names[i]}</td><td>${F(...fr[i])}</td></tr>`).join('');
-  const c=order.map(i=>({h:names[i],ok:same?i<2:val(fr[i])===max}));
+  const c=order.map(i=>({h:names[i],ok:same?i<2:i===bi,why:same?`${names[i]} has ${toL(fr[i],L)}. Nobody else has ${val(fr[i])}/${L}, so there's no match.`:`${names[i]} has ${toL(fr[i],L)}, but ${names[bi]} has ${toL(fr[bi],L)}, which is more.`}));
   return {skill:'table',p:same?`Which <b>TWO</b> people ${ctx[0]} the same fraction ${ctx[1]}?`:`Who ${ctx[0]} the greatest fraction ${ctx[1]}?`,v:`<table class="t"><tr><th>Name</th><th>Fraction</th></tr>${rows}</table>`,c,
-  ex:`Make every bottom ${L}: `+order.map(i=>`${names[i]} ${toL(fr[i],L)}`).join('; ')+'.'}}
-function wrongOne(){const st=[],bad=ri(0,3);let exb='';
-  while(st.length<4){const [a,b]=genPair(),s=cmp(a,b);let show=s;
-    if(st.length===bad){show=pick(['<','>','='].filter(x=>x!==s));const L=lcm(a[1],b[1]);exb=`${toL(a,L)} and ${toL(b,L)}, so it should be ${F(...a)} ${symH(s)} ${F(...b)}.`}
-    const h=`${F(...a)} ${symH(show)} ${F(...b)}`;if(st.some(x=>x.h===h))continue;st.push({h,ok:st.length===bad})}
-  return {skill:'wrong',p:'Only ONE of these is <em>incorrect</em>. Which one is wrong?',c:st,ex:'The wrong one: '+exb}}
-function equivLine(){const d=pick([6,8,10,12]);let n;do{n=ri(2,d-1)}while(gcd(n,d)===1);const g=gcd(n,d),fs=[];for(let f=2;f<=g;f++)if(g%f===0)fs.push(f);const f=pick(fs),r=[n/f,d/f];
-  const w=shuf([[n-2,d-2],[n,d/f],[d/f,n/f],[n/f+1,d/f],[n/f,d/f+1]]).filter(x=>x[0]>0&&x[1]>0&&!eq(x,[n,d]));
-  return {skill:'equiv',p:'Which fraction is <em>equivalent</em> to the point on the number line?',v:nline(n,d),c:opts(F(...r),w.map(x=>F(...x))),
-  ex:`Count the jumps: the point is at ${F(n,d)}. Divide top and bottom by ${f}: ${n} ÷ ${f} = ${r[0]} and ${d} ÷ ${f} = ${r[1]}. So ${F(n,d)} = ${F(...r)}.`}}
-function addWord(){const d=pick([4,5,6,8,10,12]),a=ri(1,d-2),b=ri(1,d-a),[x,y]=two(),A=F(a,d),B=F(b,d),s=a+b;
+  ex:`Make every bottom ${L}: `+order.map(i=>`${names[i]} ${toL(fr[i],L)}`).join('; ')+'. Then compare the tops.'}}
+function wrongOne(lv){const st=[],bad=ri(0,3);let exb='';
+  while(st.length<4){const [a,b]=genPair(lv),s=cmp(a,b),L=lcm(a[1],b[1]);let show=s;
+    if(st.length===bad){show=pick(['<','>','='].filter(x=>x!==s));exb=`${toL(a,L)} and ${toL(b,L)}, so it should be ${F(...a)} ${symH(s)} ${F(...b)}.`}
+    const h=`${F(...a)} ${symH(show)} ${F(...b)}`;if(st.some(x=>x.h===h))continue;st.push({h,ok:st.length===bad,why:`This one is true. With matching bottoms: ${toL(a,L)} and ${toL(b,L)}, so ${F(...a)} ${symH(s)} ${F(...b)} is correct.`})}
+  return {skill:'wrong',p:'Only ONE of these is <em>incorrect</em>. Which one is wrong?',c:st,ex:'The wrong one is: '+exb}}
+function equivLine(lv){const d=pick([6,8,10,12]);let n;do{n=ri(2,d-1)}while(gcd(n,d)===1);const g=gcd(n,d),fs=[];for(let f=2;f<=g;f++)if(g%f===0)fs.push(f);const f=pick(fs),r=[n/f,d/f],show=lv===1||M();
+  const gen=x=>`${F(...x)} is a different amount. To get an equal fraction, divide both ${n} and ${d} by the same number.`;
+  const w=shuf([[[n-2,d-2],'Taking away the same number from the top and bottom does not keep the amount the same. Multiply or divide both by the same number.'],[[n,d/f],`Only the bottom was divided. Divide the top AND the bottom by ${f}.`],[[d/f,n/f],'The top and bottom are flipped. That fraction is more than 1, but this one is less than 1.'],[[n/f+1,d/f],null],[[n/f,d/f+1],null]]).filter(([x])=>x[0]>0&&x[1]>0&&!eq(x,[n,d])).map(([x,why])=>[F(...x),why||gen(x)]);
+  return {skill:'equiv',p:show?'Which fraction is <em>equivalent</em> to the point on the number line?':`Which fraction is <em>equivalent</em> to ${F(n,d)}?`,v:show?nline(n,d):'',c:opts(F(...r),w),
+  ex:`${show?`Count the jumps: the point is at ${F(n,d)}. `:''}Divide the top and bottom by ${f}: ${n} ÷ ${f} = ${r[0]} and ${d} ÷ ${f} = ${r[1]}. So ${F(n,d)} = ${F(...r)}. Both bars below are the same length.`,exv:cmpBars([n,d],r)}}
+function addWord(lv){const d=pick(DL(lv)),a=ri(1,Math.max(1,d-2)),b=ri(1,d-a),[x,y]=two(),A=F(a,d),B=F(b,d),s=a+b;
   const t=pick([[`${x} pours ${A} gallon of orange juice and then ${B} gallon of pineapple juice. How many gallons of juice in all?`,' gallon'],[`${x} ate ${A} of a pan of brownies. ${y} ate ${B} of the same pan. What fraction of the pan did they eat?`,''],[`${x} planted ${A} of a garden with carrots and ${B} with beans. What fraction of the garden is planted?`,''],[`${x} hiked ${A} mile before lunch and ${B} mile after lunch. How far did ${x} hike?`,' mile'],[`${x} practiced piano ${A} hour on Saturday and ${B} hour on Sunday. How long did ${x} practice in all?`,' hour']]);
-  return {skill:'add',p:t[0],c:opts(F(s,d)+t[1],fl([[s,2*d],[Math.abs(a-b),d],[s+1,d],[s-1,d]],t[1])),ex:`The bottoms are the same, so add only the tops: ${a} + ${b} = ${s}. The bottom stays ${d}: ${F(s,d)}. Never add the bottoms!`}}
-function subWhole(){const d=pick([4,5,6,8,10,12]),a=ri(1,d-1),[x]=two(),fa=F(a,d);
-  const t=pick([[`At soccer practice, ${fa} of the players were absent. What fraction of the players were NOT absent?`,''],[`${x} has a ribbon 1 yard long and cuts off ${fa} yard. How much ribbon is left?`,' yard'],[`${fa} of the marbles in a bag are red. What fraction of the marbles are NOT red?`,''],[`${x} spent 1 hour in all on a science project and reading. Reading took ${fa} hour. How long was the science project?`,' hour']]);
-  return {skill:'sub',p:t[0],c:opts(F(d-a,d)+t[1],fl([[a,d],[d,d],[d-a+1,d],[d-a-1,d]],t[1])),ex:`1 whole = ${F(d,d)}. Take away the part: ${F(d,d)} − ${fa} = ${F(d-a,d)}.`}}
-function twoDays(){const d=pick([6,8,10,12]),a=ri(1,d/2-1),b=ri(1,d-a-2),left=d-a-b,[x]=two();
+  const u=t[1];
+  return {skill:'add',p:t[0],v:M()?bars(d,[[a,Y],[b,P]]):'',c:opts(F(s,d)+u,[W(s,2*d,`You added the bottoms too. The pieces stay the same size, so the bottom stays ${d}. Only add the tops.`,u),W(Math.abs(a-b),d,'That is subtracting. "In all" and "together" mean add.',u),W(s+1,d,`Close! Count again: ${a} + ${b} = ${s}, not ${s+1}.`,u),W(s-1,d,`Close! Count again: ${a} + ${b} = ${s}, not ${s-1}.`,u)]),
+  ex:`The bottoms are the same, so add only the tops: ${a} + ${b} = ${s}. The bottom stays ${d}: ${F(s,d)}. Yellow + pink below.`,exv:bars(d,[[a,Y],[b,P]])}}
+function subWhole(lv){const d=pick(DL(lv).filter(x=>x>3)),a=ri(1,d-1),[x]=two(),fa=F(a,d);
+  const t=pick([[`At soccer practice, ${fa} of the players were absent. What fraction of the players were NOT absent?`,'','absent'],[`${x} has a ribbon 1 yard long and cuts off ${fa} yard. How much ribbon is left?`,' yard','cut off'],[`${fa} of the marbles in a bag are red. What fraction of the marbles are NOT red?`,'','red'],[`${x} spent 1 hour in all on a science project and reading. Reading took ${fa} hour. How long was the science project?`,' hour','reading time']]),u=t[1];
+  return {skill:'sub',p:t[0],v:M()?bars(d,[[d,Y]]):'',c:opts(F(d-a,d)+u,[W(a,d,`That's the ${t[2]} part. The question asks for the other part.`,u),W(d,d,`${F(d,d)} is the whole thing. You still need to take away ${fa}.`,u),W(d-a+1,d,`Close! ${d} − ${a} = ${d-a}.`,u),W(d-a-1,d,`Close! ${d} − ${a} = ${d-a}.`,u)]),
+  ex:`1 whole = ${F(d,d)}. Take away the part: ${F(d,d)} − ${fa} = ${F(d-a,d)}. Gray below is taken away.`,exv:bars(d,[[d-a,Y],[a,G]])}}
+function twoDays(lv){const d=pick([6,8,10,12]),a=ri(1,d/2-1),b=ri(1,d-a-2),left=d-a-b,[x]=two();
   const j=pick([['painted','of a fence','still needs paint'],['mowed','of the yard','still needs mowing'],['read','of a book','is left to read']]);
-  return {skill:'sub',p:`${x} ${j[0]} ${F(a,d)} ${j[1]} on Monday and ${F(b,d)} on Tuesday. What fraction ${j[2]}?`,c:opts(F(left,d),fl([[a+b,d],[left+1,d],[left-1,d],[left,2*d]])),
-  ex:`Done so far: ${F(a,d)} + ${F(b,d)} = ${F(a+b,d)}. The whole job is ${F(d,d)}. ${F(d,d)} − ${F(a+b,d)} = ${F(left,d)}.`}}
+  return {skill:'sub',p:`${x} ${j[0]} ${F(a,d)} ${j[1]} on Monday and ${F(b,d)} on Tuesday. What fraction ${j[2]}?`,v:M()?bars(d,[[a,Y],[b,P],[left,'none']]):'',
+  c:opts(F(left,d),[W(a+b,d,`That's how much is already done (${F(a,d)} + ${F(b,d)}). The question asks what is left.`),W(left+1,d,`Close! ${d} − ${a+b} = ${left}.`),W(left-1,d,`Close! ${d} − ${a+b} = ${left}.`),W(left,2*d,`The bottom number should stay ${d}.`)]),
+  ex:`Done so far: ${F(a,d)} + ${F(b,d)} = ${F(a+b,d)}. The whole job is ${F(d,d)}. ${F(d,d)} − ${F(a+b,d)} = ${F(left,d)}.`,exv:bars(d,[[a,Y],[b,P],[left,G]])}}
 function reasonable(){const want=Math.random()<.65,D=[2,3,4,5,6,8];let good=null;const bad=[];
   for(let t=0;t<800&&(!good||bad.length<3);t++){const a=randFrac(D),b=randFrac(D),L=lcm(a[1],b[1]);if(L>24)continue;const tot=a[0]*L/a[1]+b[0]*L/b[1];if(tot===L)continue;
     const h=`${F(...a)} + ${F(...b)}`,it={h,a,b,L,tot};if((tot>L)===want){if(!good)good=it}else if(!bad.some(z=>z.h===h))bad.push(it)}
-  const g=good;return {skill:'reason',p:`Which sum is <em>${want?'greater':'less'} than 1</em>?`,c:shuf([{h:g.h,ok:true},...bad.slice(0,3).map(z=>({h:z.h,ok:false}))]),
-  ex:`${F(...g.a)} + ${F(...g.b)} = ${F(g.a[0]*g.L/g.a[1],g.L)} + ${F(g.b[0]*g.L/g.b[1],g.L)} = ${F(g.tot,g.L)}. One whole is ${F(g.L,g.L)}, and ${g.tot} is ${want?'more':'less'} than ${g.L}. Tip: compare each fraction to ${F(1,2)} first.`}}
+  const g=good,sh=z=>`${F(z.a[0]*z.L/z.a[1],z.L)} + ${F(z.b[0]*z.L/z.b[1],z.L)} = ${F(z.tot,z.L)}`;
+  return {skill:'reason',p:`Which sum is <em>${want?'greater':'less'} than 1</em>?`,c:shuf([{h:g.h,ok:true},...bad.slice(0,3).map(z=>({h:z.h,ok:false,why:`${sh(z)}, which is ${z.tot>z.L?'more':'less'} than 1 whole (${F(z.L,z.L)}).`}))]),
+  ex:`${g.h} = ${sh(g)}. One whole is ${F(g.L,g.L)}, and ${g.tot} is ${want?'more':'less'} than ${g.L}. Shortcut: compare each fraction to ${F(1,2)}. Two fractions bigger than ${F(1,2)} make more than 1.`}}
 function restHalf(){const d=pick([6,8,10,12]),h=d/2;let p,q;do{p=ri(1,d-3);q=ri(1,h-1)}while(p+2*q>=d);const rest=d-p-2*q;
   const c=pick([['flowers','roses','tulips','daisies'],['fruit in a bowl','apples','bananas','oranges'],['pets at the pet show','dogs','cats','fish'],['shirts in a drawer','red shirts','blue shirts','green shirts']]);
-  const ans=2*rest>d?'More than':2*rest<d?'Less than':'Exactly';
-  return {skill:'rest',p:`Of the ${c[0]}, ${F(p,d)} are ${c[1]} and ${F(q,h)} are ${c[2]}. The rest are ${c[3]}. Are the ${c[3]} more than, less than, or exactly ${F(1,2)}?`,
-  c:['More than','Exactly','Less than'].map(x=>({h:`${x} ${F(1,2)}`,ok:x===ans})).concat([{h:`There are no ${c[3]}`,ok:false}]),
-  ex:`${F(q,h)} = ${F(2*q,d)}. Together: ${F(p,d)} + ${F(2*q,d)} = ${F(p+2*q,d)}. The rest: ${F(d,d)} − ${F(p+2*q,d)} = ${F(rest,d)}. Half is ${F(h,d)}, so the ${c[3]} are ${ans.toLowerCase()} ${F(1,2)}.`}}
-function wholes(){const [x,y]=two(),fd=pick([['pizza','pizzas','ate'],['sandwich','sandwiches','ate'],['smoothie','smoothies','drank'],['pie','pies','ate'],['cake','cakes','ate']]);
-  let a,b;do{[a,b]=genPair()}while(cmp(a,b)==='=');const same=Math.random()<.45,s=cmp(a,b),v=fd[2];
+  const ans=2*rest>d?'More than':2*rest<d?'Less than':'Exactly',rel=ans==='Exactly'?'equal to':ans.toLowerCase();
+  const why=`The ${c[3]} are ${F(rest,d)} and half is ${F(h,d)}. ${rest} is ${rel} ${h}.`;
+  return {skill:'rest',p:`Of the ${c[0]}, ${F(p,d)} are ${c[1]} and ${F(q,h)} are ${c[2]}. The rest are ${c[3]}. Are the ${c[3]} more than, less than, or exactly ${F(1,2)}?`,v:M()?bars(d,[[p,Y],[2*q,P]]):'',
+  c:['More than','Exactly','Less than'].map(x=>({h:`${x} ${F(1,2)}`,ok:x===ans,why})).concat([{h:`There are no ${c[3]}`,ok:false,why:`${c[1]} and ${c[2]} are only ${F(p+2*q,d)}, not the whole ${F(d,d)}. So some are ${c[3]}.`}]),
+  ex:`Change ${F(q,h)} to ${F(2*q,d)} first (don't add ${F(p,d)} + ${F(q,h)} as-is!). Together: ${F(p,d)} + ${F(2*q,d)} = ${F(p+2*q,d)}. The rest: ${F(d,d)} − ${F(p+2*q,d)} = ${F(rest,d)}. Half is ${F(h,d)}, so the ${c[3]} are ${ans.toLowerCase()} ${F(1,2)}.`,exv:bars(d,[[p,Y],[2*q,P],[rest,T]])}}
+function wholes(lv){const [x,y]=two(),fd=pick([['pizza','pizzas','ate'],['sandwich','sandwiches','ate'],['smoothie','smoothies','drank'],['pie','pies','ate'],['cake','cakes','ate']]);
+  let a,b;do{[a,b]=genPair(lv)}while(cmp(a,b)==='=');const same=Math.random()<.45,s=cmp(a,b),v=fd[2],L=lcm(a[1],b[1]),win=s==='>'?x:y;
   const p=same?`${x} ${v} ${F(...a)} of a ${fd[0]}. ${y} ${v} ${F(...b)} of the <b>same</b> ${fd[0]}. Who ${v} more?`:`${x} ${v} ${F(...a)} of a <b>small</b> ${fd[0]}. ${y} ${v} ${F(...b)} of a <b>large</b> ${fd[0]}. Who ${v} more?`;
-  const tell=`Can't tell: the ${fd[1]} are different sizes`,win=s==='>'?x:y,L=lcm(a[1],b[1]);
-  return {skill:'wholes',p,c:[{h:`${x} ${v} more`,ok:same&&s==='>'},{h:`${y} ${v} more`,ok:same&&s==='<'},{h:'They had the same amount',ok:false},{h:tell,ok:!same}],
-  ex:same?`It's the same ${fd[0]}, so compare: ${toL(a,L)} and ${toL(b,L)}. ${win} ${v} more.`:`Trick question! A fraction of a small ${fd[0]} and a fraction of a large ${fd[0]} can't be compared. The wholes must be the same size.`}}
-function divExact(){const c=pick([['markers','packs','art bins'],['crayons','boxes','tables'],['stickers','sheets','folders'],['cookies','trays','plates']]),[x]=two();let a,b,k,tot;
-  do{a=ri(3,9);b=ri(10,24);k=pick([2,3,4,5,6,8]);tot=a*b}while(tot%k||tot/k<10||k===a);const q=tot/k;
+  const diffWhy=`Careful! The ${fd[1]} are different sizes. A piece of a large ${fd[0]} can be bigger than a piece of a small one, so the fractions alone can't tell you.`;
+  const cmpWhy=`Compare with matching bottoms: ${toL(a,L)} and ${toL(b,L)}. ${win} ${v} more.`;
+  return {skill:'wholes',p,c:[{h:`${x} ${v} more`,ok:same&&s==='>',why:same?cmpWhy:diffWhy},{h:`${y} ${v} more`,ok:same&&s==='<',why:same?cmpWhy:diffWhy},{h:'They had the same amount',ok:false,why:same?`${F(...a)} and ${F(...b)} are not equal. ${cmpWhy}`:diffWhy},{h:`Can't tell: the ${fd[1]} are different sizes`,ok:!same,why:`It's the same ${fd[0]}, so the wholes match and you CAN compare the fractions.`}],
+  ex:same?`It's the same ${fd[0]}, so compare: ${toL(a,L)} and ${toL(b,L)}. ${win} ${v} more.`:`Trick question! You can only compare fractions when the wholes are the same size. A small and a large ${fd[0]} are different wholes.`,exv:same?cmpBars(a,b):''}}
+function divExact(lv){const c=pick([['markers','packs','art bins'],['crayons','boxes','tables'],['stickers','sheets','folders'],['cookies','trays','plates']]),[x]=two();let a,b,k,tot;
+  do{a=ri(3,lv===1?6:9);b=ri(10,lv===1?15:lv===2?20:25);k=pick(lv===1?[2,4,5]:[2,3,4,5,6,8]);tot=a*b}while(tot%k||tot/k<10||k===a);const q=tot/k;
+  const chk=g=>`Check it: ${k} × ${g} = ${k*g}, but there are ${tot} ${c[0]} in all.`;
   return {skill:'div',p:`${x} has ${a} ${c[1]} of ${c[0]}. Each one has ${b} ${c[0]}. ${x} shares all of them equally into ${k} ${c[2]}. How many ${c[0]} go in each?`,
-  c:opts(String(q),[String(tot),String(q+ri(2,5)),String(q-ri(1,3)),String(a+b)]),ex:`Step 1, multiply: ${a} × ${b} = ${tot} ${c[0]}. Step 2, divide: ${tot} ÷ ${k} = ${q}.`}}
-function divRem(){let N,k;do{N=ri(60,190);k=ri(4,9)}while(N%k===0);const q=Math.floor(N/k),r=N%k,mode=pick(['up','up','down','left']);let p,ans,ex;
+  c:opts(String(q),[[String(tot),`${tot} is step 1 (${a} × ${b} = ${tot}). You still need step 2: share into ${k} ${c[2]}.`],[String(a+b),`You added ${a} + ${b}. "Each one has ${b}" means multiply: ${a} × ${b}.`],...[q+ri(2,5),q-ri(1,3)].map(g=>[String(g),chk(g)])]),
+  ex:`Step 1, multiply to find the total: ${a} × ${b} = ${tot} ${c[0]}. Step 2, divide to share: ${tot} ÷ ${k} = ${q}.`}}
+function divRem(lv){let N,k;do{N=ri(lv===1?40:60,lv===1?99:190);k=ri(lv===1?3:4,9)}while(N%k===0);const q=Math.floor(N/k),r=N%k,mode=pick(['up','up','down','left']);let p,ans,ex,wh;
+  const base=g=>`Check: ${N} ÷ ${k} = ${q} R${r}.`;
   if(mode==='up'){const t=pick([[`${N} students are going on a field trip. Each van holds ${k} students. How many vans are needed?`,'vans','students'],[`${N} kids are going to lunch. Each table seats ${k}. How many tables are needed?`,'tables','kids'],[`${N} campers need canoes. Each canoe holds ${k} campers. How many canoes are needed?`,'canoes','campers']]);
-    p=t[0];ans=q+1;ex=`${N} ÷ ${k} = ${q} R${r}. ${q} ${t[1]} are full, but ${r} ${t[2]} still need a seat. Add one more: ${q+1}.`}
-  else if(mode==='down'){p=`A baker has ${N} cupcakes. Each box holds ${k}. How many boxes can be <b>completely filled</b>?`;ans=q;ex=`${N} ÷ ${k} = ${q} R${r}. Only ${q} boxes are full. The ${r} extra cupcakes don't fill a box.`}
-  else{p=`A baker has ${N} cupcakes. Each box holds ${k}. After filling as many boxes as possible, how many cupcakes are <b>left over</b>?`;ans=r;ex=`${N} ÷ ${k} = ${q} R${r}. The remainder, ${r}, is what's left over.`}
-  return {skill:'rem',p,c:opts(String(ans),[q,q+1,r,q+2,q-1].map(String)),ex}}
+    p=t[0];ans=q+1;ex=`${N} ÷ ${k} = ${q} R${r}. ${q} ${t[1]} are full, but ${r} ${t[2]} still need a seat. Add one more: ${q+1}.`;
+    wh={[q]:`${q} ${t[1]} only hold ${q*k} ${t[2]}. ${r} ${t[2]} would be left behind, so you need one more.`,[r]:`${r} is the remainder (${t[2]} left over), not the number of ${t[1]}.`}}
+  else if(mode==='down'){p=`A baker has ${N} cupcakes. Each box holds ${k}. How many boxes can be <b>completely filled</b>?`;ans=q;ex=`${N} ÷ ${k} = ${q} R${r}. Only ${q} boxes are full. The ${r} extra cupcakes don't fill a box.`;
+    wh={[q+1]:`The last box would only have ${r} cupcakes, so it isn't completely full.`,[r]:`${r} is how many cupcakes are left over, not how many boxes.`}}
+  else{p=`A baker has ${N} cupcakes. Each box holds ${k}. After filling as many boxes as possible, how many cupcakes are <b>left over</b>?`;ans=r;ex=`${N} ÷ ${k} = ${q} R${r}. The remainder, ${r}, is what's left over.`;
+    wh={[q]:`${q} is how many full boxes, not how many cupcakes are left over.`,[q+1]:`That's a number of boxes. The question asks for leftover cupcakes.`}}
+  return {skill:'rem',p,c:opts(String(ans),[q,q+1,r,q+2,q-1].filter(g=>g>=0).map(g=>[String(g),wh[g]||base(g)])),ex}}
+function mixLv(lv){const d=pick(lv===1?[2,3,4]:lv===2?[3,4,5,6,8]:[4,5,6,8,10,12]),w=ri(1,lv===1?2:lv===2?3:5),n=ri(1,d-1);return [w,n,d,w*d+n]}
+function mixToImp(lv){const [w,n,d,N]=mixLv(lv),show=M();
+  return {skill:'mixed',p:`Write ${MX(w,n,d)} as an improper fraction.`,v:show?model(N,d):'',
+  c:opts(F(N,d),[[F(w*d,d),`You turned the ${w} whole${s_(w)} into ${w*d} pieces but forgot the extra ${n}.`],[F(w+n,d),`You added the whole number to the top. Each whole is ${d} pieces, so ${w} whole${s_(w)} = ${w} × ${d} = ${w*d} pieces.`],[F(w*n,d),`You multiplied the whole number by the top. Multiply the whole number by the bottom: ${w} × ${d}.`],[F(N,d*w),`The bottom number stays ${d}. The pieces are still the same size.`],[F(N+1,d),`Close! ${w} × ${d} + ${n} = ${N}.`]]),
+  ex:`Each whole is ${F(d,d)}. ${w} whole${s_(w)} = ${w} × ${d} = ${w*d} pieces. Add the ${n} extra: ${w*d} + ${n} = ${N}. So ${MX(w,n,d)} = ${F(N,d)}.`,exv:show?'':model(N,d)}}
+function impToMix(lv){const [w,n,d,N]=mixLv(lv),show=M();
+  const wr=[[MX(w+1,n,d),`${w+1} wholes would be ${(w+1)*d} pieces, but you only have ${N}.`],[F(n,d),`That's only the leftover part. Don't forget the ${w} whole${s_(w)}.`]];
+  if(w<d&&n!==w)wr.push([MX(n,w,d),`You swapped them. ${N} ÷ ${d} = ${w} R${n}. The ${w} is the whole number and the ${n} goes on top.`]);
+  if(w>1)wr.push([MX(w-1,n,d),`${w-1} wholes is only ${(w-1)*d} pieces. ${(w-1)*d} + ${n} = ${(w-1)*d+n}, not ${N}.`]);
+  if(d-n!==n)wr.push([MX(w,d-n,d),`Check: ${w} × ${d} + ${d-n} = ${w*d+d-n}, not ${N}.`]);
+  return {skill:'mixed',p:`Write ${F(N,d)} as a mixed number.`,v:show?model(N,d):'',c:opts(MX(w,n,d),wr),
+  ex:`How many groups of ${d} fit in ${N}? ${N} ÷ ${d} = ${w} R${n}. That's ${w} whole${s_(w)} and ${n} left over, so ${F(N,d)} = ${MX(w,n,d)}.`,exv:show?'':model(N,d)}}
+function mixModel(lv){const [w,n,d,N]=mixLv(lv),asImp=M();
+  if(asImp)return {skill:'mixed',p:'Which improper fraction does the model show?',v:model(N,d),c:opts(F(N,d),[[F(N,(w+1)*d),`The bottom is the number of pieces in ONE whole: ${d}.`],[F(n,d),`That's only the last part. Count the shaded pieces in every whole.`],[F((w+1)*d,d),'That counts every piece, even the empty ones. Count only the shaded pieces.'],[F(N-1,d),`Count again: ${w} × ${d} + ${n} = ${N}.`]]),
+    ex:`Each whole has ${d} pieces. Count every shaded piece: ${w} × ${d} + ${n} = ${N}. So the model shows ${F(N,d)}.`};
+  const wr=[[MX(w,d-n,d),'You counted the empty pieces in the last one. Count the shaded pieces.'],[MX(w+1,n,d),`Count the full wholes again: there ${w>1?'are':'is'} ${w}.`],[F(n,d),`Don't forget the ${w} full whole${s_(w)}.`]];
+  if(w<d&&n!==w)wr.push([MX(n,w,d),`Swapped! ${w} full whole${s_(w)}, and ${n} piece${s_(n)} in the last one.`]);
+  return {skill:'mixed',p:'Which mixed number does the model show?',v:model(N,d),c:opts(MX(w,n,d),wr),ex:`There ${w>1?'are':'is'} ${w} full whole${s_(w)} and ${n} shaded piece${s_(n)} out of ${d} in the last one: ${MX(w,n,d)}.`}}
+function mixMulti(lv){const [w,n,d,N]=mixLv(lv);const sumW=w<=3?Array(w).fill(F(d,d)).join(' + ')+' + '+F(n,d):`${w} + ${F(n,d)}`;
+  const wrongs=shuf([[F(w+n,d),`Each whole is ${F(d,d)}, so the top should be ${w} × ${d} + ${n} = ${N}, not ${w+n}.`],[w<=3?Array(w).fill(F(d,d)).join(' + ')+' + '+F(n+1,d):`${w} + ${F(n+1,d)}`,`The extra part is ${F(n,d)}, not ${F(n+1,d)}.`],[F(w*d,d),`That's only the ${w} whole${s_(w)}. Add the ${n} extra pieces too.`],[F(N+1,d),`Close! ${w} × ${d} + ${n} = ${N}.`]]).filter((x,i,a)=>x[0]!==F(N,d)&&x[0]!==sumW&&a.findIndex(y=>y[0]===x[0])===i).slice(0,2);
+  return {skill:'mixed',p:`Select <b>TWO</b> that are equal to ${MX(w,n,d)}.`,v:M()?model(N,d):'',c:shuf([{h:F(N,d),ok:true},{h:sumW,ok:true},...wrongs.map(([h,why])=>({h,ok:false,why}))]),
+  ex:`${MX(w,n,d)} = ${w} whole${s_(w)} + ${F(n,d)}. Each whole is ${F(d,d)}, so it's ${sumW} = ${F(N,d)}.`}}
 
-const GEN={unit:[unitSum],decomp:[decomp,decompMulti],missing:[missing1,missing2],compare:[compare],table:[famTable],wrong:[wrongOne],equiv:[equivLine],add:[addWord],sub:[subWhole,twoDays],reason:[reasonable],rest:[restHalf],wholes:[wholes],div:[divExact],rem:[divRem]};
-const SKN={unit:'Unit fractions',decomp:'Decompose',missing:'Missing piece',compare:'Compare <, >, =',table:'Who has more? (tables)',wrong:'Find the wrong one',equiv:'Equivalent fractions',add:'Add word problems',sub:'Take away from 1 whole',reason:'More or less than 1',rest:'"The rest" vs 1/2',wholes:'Different-size wholes',div:'Multiply then divide',rem:'Remainders'};
-const WORLDS=[{id:'dec',name:'Decompose It',sub:'Break fractions apart',col:'#ff7a3d',gens:[unitSum,decomp,decompMulti,missing1,missing2]},
-  {id:'cmp',name:'Compare It',sub:'<, >, = and equal fractions',col:'#7a5cff',gens:[compare,compare,famTable,wrongOne,equivLine]},
-  {id:'add',name:'Add & Subtract It',sub:'Word problems',col:'#ff5d73',gens:[addWord,addWord,subWhole,twoDays,reasonable]},
-  {id:'mix',name:'Mix It Up',sub:'Tricky ones + division',col:'#1fa35f',gens:[restHalf,wholes,divExact,divRem,divRem,equivLine]}];
-const ALL=Object.values(GEN).flat();
+const GEN={unit:[unitSum],decomp:[decomp,decompMulti],missing:[missing1,missing2],compare:[compare],table:[famTable],wrong:[wrongOne],equiv:[equivLine],add:[addWord],sub:[subWhole,twoDays],reason:[reasonable],mixed:[mixToImp,impToMix,mixModel,mixMulti],rest:[restHalf],wholes:[wholes],div:[divExact],rem:[divRem]};
+const SKN={unit:'Unit fractions',decomp:'Decompose',missing:'Missing piece',compare:'Compare <, >, =',table:'Who has more? (tables)',wrong:'Find the wrong one',equiv:'Equivalent fractions',add:'Add word problems',sub:'Take away from 1 whole',reason:'More or less than 1',mixed:'Mixed numbers',rest:'"The rest" vs 1/2',wholes:'Different-size wholes',div:'Multiply then divide',rem:'Remainders'};
+const HINT={unit:'Count the pieces. Each piece is 1 over the bottom number.',decomp:'Add up the top numbers in each choice. The bottom number never changes.',missing:'Add the fractions you know. How many more do you need to reach the total?',compare:'Make the bottom numbers the same, or compare each fraction to 1/2.',table:'Change every fraction to the same bottom number, then compare the tops.',wrong:'Test each one. Make the bottoms match.',equiv:'Multiply or divide the top AND the bottom by the same number.',add:'Same bottom number? Add only the tops. The bottom stays the same.',sub:'One whole is the bottom number over itself, like 8/8. Then take away the part.',reason:'Is each fraction more or less than 1/2? Two fractions bigger than 1/2 make more than 1.',mixed:'One whole = bottom over bottom (like 4/4). Whole × bottom + top.',rest:'Change to the same bottom number. Add what you know, then find what is left.',wholes:'Are the wholes the SAME size? If not, you can\'t compare.',div:'First multiply to find the total. Then divide to share.',rem:'Do they need room for everyone (round up), or only full groups (don\'t)?'};
+const WORLDS=[{id:'dec',name:'Decompose It',sub:'Break fractions apart',col:'#ff7a3d',sk:['unit','decomp','missing']},
+  {id:'cmp',name:'Compare It',sub:'<, >, = and equal fractions',col:'#7a5cff',sk:['compare','table','wrong','equiv']},
+  {id:'add',name:'Add & Subtract It',sub:'Word problems',col:'#ff5d73',sk:['add','sub','reason']},
+  {id:'mxd',name:'Mixed Numbers',sub:'Mixed ↔ improper fractions',col:'#0b6fb8',sk:['mixed']},
+  {id:'mix',name:'Mix It Up',sub:'Tricky ones + division',col:'#1fa35f',sk:['rest','wholes','div','rem']}];
+const ALLSK=Object.keys(GEN);
 
 /* ---------- state ---------- */
 const KEY='fractionQuest.v1';let S={pts:0,best:0,streak:0,stars:{},sk:{},day:'',today:0,name:'Izzy',muted:false,answered:0};
 try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+for(const k in S.sk){const v=S.sk[k];if(Array.isArray(v))S.sk[k]={t:v[0],r:v[1],h:[],lv:1,c:0,w:0}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 if(S.day!==today()){S.day=today();S.today=0}
 const lvl=p=>Math.floor(p/200)+1;
+const sk=k=>S.sk[k]||(S.sk[k]={t:0,r:0,h:[],lv:1,c:0,w:0});
+const acc=k=>{const h=sk(k).h;return h.length?h.reduce((a,b)=>a+b,0)/h.length:.5};
 
-/* ---------- sound ---------- */
-/* v1.1: sounds are pre-rendered WAV files played through <audio>.
-   iPad/iPhone Safari silences Web Audio in Silent mode and in some embedded frames; media playback is not. */
+/* ---------- sound (WAV through <audio> so iPad plays it) ---------- */
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 const SR=22050;
 function wav(notes){const len=Math.ceil(SR*Math.max(...notes.map(n=>n[1]+n[2]))+SR*.05),buf=new Float32Array(len);
@@ -310,14 +399,9 @@ function wav(notes){const len=Math.ceil(SR*Math.max(...notes.map(n=>n[1]+n[2]))+
   ws(0,'RIFF');dv.setUint32(4,36+len*2,true);ws(8,'WAVEfmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,SR,true);dv.setUint32(28,SR*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);ws(36,'data');dv.setUint32(40,len*2,true);
   for(let i=0;i<len;i++)dv.setInt16(44+i*2,Math.max(-1,Math.min(1,buf[i]))*32767,true);
   return URL.createObjectURL(new Blob([dv],{type:'audio/wav'}))}
-const SND={ok:wav([[784,0,.16,'tri',.5],[1175,.09,.3,'tri',.5]]),
-  streak:wav([784,988,1175,1568].map((f,i)=>[f,i*.07,.22,'tri',.45])),
-  bad:wav([[330,0,.18,'sine',.4],[247,.15,.32,'sine',.4]]),
-  win:wav([523,659,784,1047,784,1047].map((f,i)=>[f,i*.12,.32,'tri',.45])),
-  lvl:wav([659,784,988,1319,1568].map((f,i)=>[f,i*.09,.3,'sq',.25])),
-  hit:wav([[180,0,.12,'sq',.35],[120,.08,.2,'sq',.3]]),
-  tap:wav([[660,0,.05,'sine',.25]])};
-function sfx(k){if(S.muted)return;try{const a=new Audio(SND[k]||SND.tap);a.volume=1;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+const SND={ok:wav([[784,0,.16,'tri',.5],[1175,.09,.3,'tri',.5]]),streak:wav([784,988,1175,1568].map((f,i)=>[f,i*.07,.22,'tri',.45])),bad:wav([[330,0,.18,'sine',.4],[247,.15,.32,'sine',.4]]),
+  win:wav([523,659,784,1047,784,1047].map((f,i)=>[f,i*.12,.32,'tri',.45])),lvl:wav([659,784,988,1319,1568].map((f,i)=>[f,i*.09,.3,'sq',.25])),hit:wav([[180,0,.12,'sq',.35],[120,.08,.2,'sq',.3]]),tap:wav([[660,0,.05,'sine',.25]])};
+function sfx(k){if(S.muted)return;try{const a=new Audio(SND[k]||SND.tap);const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 function confetti(){const cs=['#ffd23f','#ff5d73','#1fb36a','#47bff2','#7a5cff','#ff7a3d'];for(let i=0;i<40;i++){const c=document.createElement('i');c.className='conf';c.style.left=Math.random()*100+'vw';c.style.background=pick(cs);c.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),2200)}}
 function pop(t){const p=document.createElement('div');p.className='pop';p.textContent=t;document.body.appendChild(p);setTimeout(()=>p.remove(),1100)}
 
@@ -325,47 +409,68 @@ function pop(t){const p=document.createElement('div');p.className='pop';p.textCo
 function show(id){document.querySelectorAll('.scr').forEach(s=>s.hidden=s.id!==id);window.scrollTo(0,0);if(id==='home')renderHome();if(id==='stats')renderStats()}
 function hud(){$('#hPts').innerHTML=`${S.pts} <small>pts</small>`;$('#hLvl').textContent='Level '+lvl(S.pts);$('#snd').textContent=S.muted?'Sound off':'Sound on';$('#stk').textContent='Streak '+S.streak}
 function renderHome(){$('#nm').textContent=S.name;const g=Math.min(S.today,20);$('#goalBar').style.width=g/20*100+'%';$('#goalTxt').textContent=S.today>=20?`Daily goal done! ${S.today} right answers today.`:`Today: ${S.today} of 20 right answers`;
-  $('#worlds').innerHTML=WORLDS.map(w=>{const s=S.stars[w.id]||0;return `<button class="w" data-w="${w.id}" style="background:${w.col}"><div><h3>${w.name}</h3><span>${w.sub}</span></div><div class="st">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div></button>`}).join('');hud()}
-function renderStats(){$('#nameIn').value=S.name;const ks=Object.keys(GEN);
+  $('#worlds').innerHTML=WORLDS.map(w=>{const s=S.stars[w.id]||0;return `<button class="w" data-w="${w.id}" style="background:${w.col}"><div><h3>${w.name}</h3><span>${w.sub}</span></div><div class="st">${starH(s)}</div></button>`}).join('');hud()}
+function renderStats(){$('#nameIn').value=S.name;
   $('#sumLine').innerHTML=`<p><b>${S.pts}</b> points · Level ${lvl(S.pts)} · ${S.answered} questions answered · Best streak ${S.best}</p>`;
-  $('#skList').innerHTML=ks.map(k=>{const v=S.sk[k];if(!v)return `<div>${SKN[k]}</div><div class="n">—</div><div class="m"></div>`;const pc=Math.round(v[1]/v[0]*100),col=pc>=85?'#1fb36a':pc>=70?'#ffd23f':'#ff5d73';
-    return `<div>${SKN[k]}</div><div class="n">${pc}% <small>(${v[1]}/${v[0]})</small></div><div class="m"><i style="width:${pc}%;background:${col}"></i></div>`}).join('')}
-function weakGens(){const ks=Object.keys(S.sk).filter(k=>GEN[k]).map(k=>({k,a:S.sk[k][1]/S.sk[k][0]})).filter(x=>x.a<.85).sort((x,y)=>x.a-y.a).slice(0,3);return ks.length?ks.flatMap(x=>GEN[x.k]):ALL}
+  $('#skList').innerHTML=ALLSK.map(k=>{const v=S.sk[k];const nm=SKN[k].replace(/</g,'&lt;').replace(/>/g,'&gt;');if(!v||!v.t)return `<div>${nm}</div><div class="n">—</div><div class="m"></div>`;const pc=Math.round(v.r/v.t*100),col=pc>=85?'#1fb36a':pc>=70?'#ffd23f':'#ff5d73';
+    return `<div>${nm}</div><div class="n">${pc}% · Lvl ${v.lv}<br><small>${v.r} of ${v.t}</small></div><div class="m"><i style="width:${pc}%;background:${col}"></i></div>`}).join('')}
+function weakSkills(){const ks=ALLSK.filter(k=>S.sk[k]&&S.sk[k].t).map(k=>({k,a:S.sk[k].r/S.sk[k].t})).filter(x=>x.a<.85).sort((x,y)=>x.a-y.a).slice(0,3).map(x=>x.k);return ks.length?ks:ALLSK}
+function pickSkill(list){const c=list.length>1?list.filter(k=>k!==R.lastSk):list;let tot=0;const ws=c.map(k=>{const w=1+3*(1-acc(k));tot+=w;return w});let x=Math.random()*tot;for(let i=0;i<c.length;i++){x-=ws[i];if(x<=0)return c[i]}return c[c.length-1]}
 
 let R=null;
-function start(mode,wid){const gens=mode==='boss'?ALL:mode==='weak'?weakGens():WORLDS.find(w=>w.id===wid).gens;R={mode,wid,gens,i:0,n:mode==='boss'?12:8,right:0,pts:0,last:null,hp:8};$('#bossBox').hidden=mode!=='boss';show('play');next()}
-function next(){if(R.i>=R.n||(R.mode==='boss'&&R.hp<=0))return finish();let g;do{g=pick(R.gens)}while(R.gens.length>1&&g===R.last);R.last=g;let q;try{q=g()}catch(e){q=compare()}
-  R.q=q;R.need=q.c.filter(c=>c.ok).length;R.sel=new Set();R.done=false;
-  $('#prog').textContent=`Question ${R.i+1} of ${R.n}`;$('#qp').innerHTML=q.p;$('#qv').innerHTML=q.v||'';
+function start(mode,wid){let skills=ALLSK,n=8;if(mode==='world')skills=WORLDS.find(w=>w.id===wid).sk;if(mode==='weak')skills=weakSkills();if(mode==='boss')n=12;if(mode==='endless')n=Infinity;
+  R={mode,wid,skills,i:0,n,right:0,pts:0,hp:8,lastSk:null,again:null,log:[]};
+  if(mode==='test'){R.n=20;R.plan=shuf(shuf(ALLSK).concat(shuf(ALLSK).slice(0,5)))}
+  $('#bossBox').hidden=mode!=='boss';show('play');next()}
+function next(){if(R.i>=R.n||(R.mode==='boss'&&R.hp<=0))return finish();let g,skill;
+  if(R.again){g=R.again;skill=R.lastSk;R.again=null}else{skill=R.mode==='test'?R.plan[R.i]:pickSkill(R.skills);g=pick(GEN[skill])}
+  R.lastSk=skill;R.gen=g;let q;try{q=g(sk(skill).lv)}catch(e){q=compare(1)}
+  R.q=q;R.need=q.c.filter(c=>c.ok).length;R.sel=new Set();R.done=false;R.hinted=false;
+  $('#prog').textContent=R.mode==='endless'?`Question ${R.i+1} · ${R.right} right`:R.mode==='test'?`Practice Test: ${R.i+1} of 20`:`Question ${R.i+1} of ${R.n}`;
+  $('#qp').innerHTML=q.p;$('#qv').innerHTML=q.v||'';
   $('#qc').innerHTML=q.c.map((c,i)=>`<button class="ch${q.sym?' sym':''}" data-i="${i}">${c.h}</button>`).join('');
   $('#multi').hidden=R.need<2;$('#multi').textContent=`Pick ${R.need} answers, then tap Check.`;$('#check').hidden=R.need<2;$('#check').disabled=true;$('#fb').hidden=true;
-  if(R.mode==='boss')$('#hp').innerHTML=Array.from({length:8},(_,i)=>`<i class="${i<R.hp?'':'off'}"></i>`).join('');hud()}
-function grade(){R.done=true;const q=R.q,ok=q.c.every((c,i)=>c.ok===R.sel.has(i));$('#check').hidden=true;
-  document.querySelectorAll('.ch').forEach((b,i)=>{b.disabled=true;if(q.c[i].ok)b.classList.add('good');else if(R.sel.has(i))b.classList.add('bad')});
-  const v=S.sk[q.skill]||[0,0];v[0]++;if(ok)v[1]++;S.sk[q.skill]=v;S.answered++;R.i++;
+  $('#hintBtn').hidden=R.mode==='test';$('#hint').hidden=true;$('#hint').textContent=HINT[q.skill]||'';
+  if(R.mode==='boss')$('#hp').innerHTML=Array.from({length:8},(_,i)=>`<i class="${i<R.hp?'':'off'}"></i>`).join('');hud();window.scrollTo(0,0)}
+function rec(k,ok){const v=sk(k);v.t++;if(ok)v.r++;v.h.push(ok?1:0);if(v.h.length>8)v.h.shift();let ch=0;
+  if(ok){v.c++;v.w=0;if(v.c>=3&&v.lv<3){v.lv++;v.c=0;ch=1}}else{v.w++;v.c=0;if(v.w>=2&&v.lv>1){v.lv--;v.w=0;ch=-1}}S.answered++;return ch}
+function grade(){R.done=true;const q=R.q,ok=q.c.every((c,i)=>c.ok===R.sel.has(i));$('#check').hidden=true;$('#hintBtn').hidden=true;
   if(S.day!==today()){S.day=today();S.today=0}
-  let html;
-  if(ok){R.right++;S.streak++;S.best=Math.max(S.best,S.streak);S.today++;let p=10+(S.streak>=3?5:0);if(R.mode==='boss'){p*=2;R.hp--;const b=$('#bossSvg');b.classList.remove('shake');void b.getBoundingClientRect();b.classList.add('shake')}
+  const ch=rec(q.skill,ok);R.i++;
+  if(R.mode==='test'){if(ok)R.right++;R.log.push({q,sel:[...R.sel],ok});document.querySelectorAll('.ch').forEach((b,i)=>{b.disabled=true;if(R.sel.has(i))b.classList.add('sel')});sfx('tap');save();setTimeout(next,350);return}
+  document.querySelectorAll('.ch').forEach((b,i)=>{b.disabled=true;if(q.c[i].ok)b.classList.add('good');else if(R.sel.has(i))b.classList.add('bad')});
+  const exv=q.exv?`<div class="exv">${q.exv}</div>`:'';let html;
+  if(ok){R.right++;S.streak++;S.best=Math.max(S.best,S.streak);S.today++;let p=(R.hinted?5:10)+(S.streak>=3?5:0);if(R.mode==='boss'){p*=2;R.hp--;const b=$('#bossSvg');b.classList.remove('shake');void b.getBoundingClientRect();b.classList.add('shake')}
     const before=lvl(S.pts);S.pts+=p;R.pts+=p;pop('+'+p);
     if(lvl(S.pts)>before){sfx('lvl');confetti();setTimeout(()=>pop('LEVEL '+lvl(S.pts)+'!'),500)}else if(S.streak%5===0){sfx('streak');confetti()}else sfx(R.mode==='boss'?'hit':'ok');
-    html=`<h3>${pick(['Awesome!','You got it!','Nailed it!','Fraction master!','Boom!','Super smart!','Great thinking!'])} +${p}</h3>${S.streak>=3?`<p><b>${S.streak} in a row!</b> Streak bonus is on.</p>`:''}<details><summary>How it works</summary><p>${q.ex}</p></details>`}
-  else{S.streak=0;sfx('bad');html=`<h3>Not quite. Here's how:</h3><p>${q.ex}</p>`}
-  const f=$('#fb');f.className='fb '+(ok?'ok':'no');f.innerHTML=html+`<button class="btn" id="nextBtn">${R.i>=R.n||(R.mode==='boss'&&R.hp<=0)?'See my score':'Next question'}</button>`;f.hidden=false;
-  save();hud();setTimeout(()=>f.scrollIntoView({behavior:'smooth',block:'nearest'}),80)}
-function finish(){let stars,title,sub;const asked=R.i;
+    html=`<h3>${pick(['Awesome!','You got it!','Nailed it!','Fraction master!','Boom!','Super smart!','Great thinking!'])} +${p}</h3>${S.streak>=3?`<p><b>${S.streak} in a row!</b> Streak bonus is on.</p>`:''}${ch>0?`<p class="up">Harder numbers unlocked for ${SKN[q.skill]}!</p>`:''}<p><span class="tag y">Why it's right</span>${q.ex}</p>${exv}`}
+  else{S.streak=0;sfx('bad');R.again=R.gen;
+    const wrongPicks=q.c.filter((c,i)=>R.sel.has(i)&&!c.ok),missed=q.c.filter((c,i)=>c.ok&&!R.sel.has(i));
+    const whys=wrongPicks.map(c=>`<p><span class="tag x">Your answer</span>${c.h}<br>${c.why||'That one does not match.'}</p>`).join('')+(R.need>1&&missed.length?`<p><span class="tag y">You missed</span>${missed.map(c=>c.h).join(' and ')}</p>`:'');
+    html=`<h3>Not quite. Let's see why.</h3>${whys}<p><span class="tag h">How to solve it</span>${q.ex}</p>${exv}`}
+  const f=$('#fb'),last=R.i>=R.n||(R.mode==='boss'&&R.hp<=0);f.className='fb '+(ok?'ok':'no');f.innerHTML=html+`<button class="btn" id="nextBtn">${last?'See my score':ok?'Next question':'Try one like it'}</button>`;f.hidden=false;
+  save();hud();setTimeout(()=>f.scrollIntoView({behavior:'smooth',block:'start'}),80)}
+function finish(){let stars=0,title,sub,extra='';const asked=R.i;
   if(R.mode==='boss'){const won=R.hp<=0;stars=won?3:R.right>=5?2:R.right>=3?1:0;title=won?'You beat Mixup the Slime!':'Mixup got away!';sub=won?`Knocked out in ${asked} questions.`:`You landed ${R.right} hits. Try again to win!`}
+  else if(R.mode==='test'){const pc=Math.round(R.right/20*100);stars=pc>=90?3:pc>=75?2:pc>=60?1:0;const p=R.right*10;S.pts+=p;R.pts=p;title=pc>=75?'Test ready!':pc>=60?'Getting close!':'More practice will help!';sub=`${R.right} of 20 right (${pc}%).`;
+    extra=`<div class="rev"><h3>Review your answers</h3>${R.log.map((L,i)=>{const yours=L.sel.map(j=>L.q.c[j].h).join(' and ')||'(none)',right=L.q.c.filter(c=>c.ok).map(c=>c.h).join(' and '),whys=L.ok?'':L.sel.map(j=>L.q.c[j]).filter(c=>!c.ok).map(c=>c.why).filter(Boolean).join(' ');
+      return `<div class="item ${L.ok?'ok':'no'}"><b>${i+1}.</b> ${L.q.p}<br><span class="tag ${L.ok?'y':'x'}">${L.ok?'Right':'Your answer'}</span>${yours}${L.ok?'':`<br><span class="tag y">Correct</span>${right}<br>${whys}`}<br><span class="tag h">How</span>${L.q.ex}</div>`}).join('')}</div>`}
+  else if(R.mode==='endless'){stars=asked&&R.right/asked>=.8?3:asked&&R.right/asked>=.6?2:asked?1:0;title='Nice practice!';sub=`${R.right} of ${asked} right.`}
   else{stars=R.right>=7?3:R.right>=5?2:R.right>=3?1:0;title=stars===3?'Amazing round!':stars===2?'Great job!':stars===1?'Good try!':'Keep practicing!';sub=`${R.right} of ${asked} right.`;if(R.mode==='world')S.stars[R.wid]=Math.max(S.stars[R.wid]||0,stars)}
-  save();sfx(stars>=2?'win':'ok');if(stars===3)confetti();
-  $('#end').innerHTML=`<div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><h2>${title}</h2><p class="big" style="font-size:24px">${sub} +${R.pts} points</p><div class="row"><button class="btn" id="again">Play again</button><button class="btn alt" id="homeBtn">Home</button></div>`;show('end')}
+  save();hud();sfx(stars>=2?'win':'ok');if(stars===3)confetti();
+  $('#end').innerHTML=`<div class="stars">${starH(stars)}</div><h2>${title}</h2><p class="big" style="font-size:24px">${sub} +${R.pts} points</p><div class="row"><button class="btn" id="again">Play again</button><button class="btn alt" id="homeBtn">Home</button></div>${extra}`;show('end')}
 
 /* ---------- events ---------- */
 $('#worlds').addEventListener('click',e=>{const b=e.target.closest('.w');if(b){sfx('tap');start('world',b.dataset.w)}});
 $('#bossBtn').onclick=()=>{sfx('tap');start('boss')};
 $('#weakBtn').onclick=()=>{sfx('tap');start('weak')};
+$('#endlessBtn').onclick=()=>{sfx('tap');start('endless')};
+$('#testBtn').onclick=()=>{sfx('tap');start('test')};
 $('#statsBtn').onclick=()=>show('stats');
 $('#statsHome').onclick=()=>show('home');
-$('#quit').onclick=()=>show('home');
+$('#quit').onclick=()=>{if(R&&R.i>0&&(R.mode==='endless'||R.mode==='test'))finish();else show('home')};
 $('#snd').onclick=()=>{S.muted=!S.muted;save();hud();sfx('tap')};
+$('#hintBtn').onclick=()=>{if(R.done)return;R.hinted=true;$('#hint').hidden=false;sfx('tap')};
 $('#qc').addEventListener('click',e=>{const b=e.target.closest('.ch');if(!b||R.done)return;const i=+b.dataset.i;
   if(R.need>1){sfx('tap');if(R.sel.has(i))R.sel.delete(i);else R.sel.add(i);b.classList.toggle('sel');$('#check').disabled=R.sel.size!==R.need;return}
   R.sel=new Set([i]);grade()});
@@ -375,7 +480,6 @@ $('#end').addEventListener('click',e=>{if(e.target.id==='again')start(R.mode,R.w
 $('#nameIn').addEventListener('input',e=>{S.name=e.target.value.trim()||'Izzy';save()});
 let armed=false;$('#reset').onclick=()=>{if(!armed){armed=true;$('#reset').textContent='Tap again to erase everything';setTimeout(()=>{armed=false;$('#reset').textContent='Reset all progress'},3000);return}
   const n=S.name;S={pts:0,best:0,streak:0,stars:{},sk:{},day:today(),today:0,name:n,muted:S.muted,answered:0};save();armed=false;$('#reset').textContent='Reset all progress';renderStats();hud()};
-window.__QA={GEN,ALL};
 show('home');
 }
 </script>
