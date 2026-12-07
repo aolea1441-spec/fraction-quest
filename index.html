@@ -9,6 +9,7 @@
 <!--
 Fraction Quest — family-made practice game for TX Grade 4 fractions (TEKS 4.3) + 4.4 word problems.
 CHANGELOG
+v2.2 (2026-12-07) Teacher request: addition/subtraction uses like denominators only ("greater/less than 1" and "the rest vs 1/2" rewritten). Comparing unlike fractions unchanged.
 v2.1 (2026-12-05) Shareable: player types their own name (no default name); "Change player name" link; no outside font downloads (zero outside connections); Reset also clears the name.
 v2.0 (2026-12-05) Teacher feedback build:
   - Every wrong choice explains WHY it is wrong (the specific mistake), plus how to solve it
@@ -194,7 +195,7 @@ footer{text-align:center;color:#fff;font-size:13px;padding:0 16px 24px;opacity:.
   <div class="row"><button class="btn" id="statsHome">Back to game</button><button class="btn alt" id="reset">Reset all progress</button></div>
 </section>
 </main>
-<footer>v2.1 · Family-made practice, not a school or district resource · TX Grade 4 fractions (TEKS 4.3) and word problems · New numbers every question</footer>
+<footer>v2.2 · Family-made practice, not a school or district resource · TX Grade 4 fractions (TEKS 4.3) and word problems · New numbers every question</footer>
 
 <script>
 {
@@ -311,19 +312,19 @@ function twoDays(lv){const d=pick([6,8,10,12]),a=ri(1,d/2-1),b=ri(1,d-a-2),left=
   return {skill:'sub',p:`${x} ${j[0]} ${F(a,d)} ${j[1]} on Monday and ${F(b,d)} on Tuesday. What fraction ${j[2]}?`,v:M()?bars(d,[[a,Y],[b,P],[left,'none']]):'',
   c:opts(F(left,d),[W(a+b,d,`That's how much is already done (${F(a,d)} + ${F(b,d)}). The question asks what is left.`),W(left+1,d,`Close! ${d} − ${a+b} = ${left}.`),W(left-1,d,`Close! ${d} − ${a+b} = ${left}.`),W(left,2*d,`The bottom number should stay ${d}.`)]),
   ex:`Done so far: ${F(a,d)} + ${F(b,d)} = ${F(a+b,d)}. The whole job is ${F(d,d)}. ${F(d,d)} − ${F(a+b,d)} = ${F(left,d)}.`,exv:bars(d,[[a,Y],[b,P],[left,G]])}}
-function reasonable(){const want=Math.random()<.65,D=[2,3,4,5,6,8];let good=null;const bad=[];
-  for(let t=0;t<800&&(!good||bad.length<3);t++){const a=randFrac(D),b=randFrac(D),L=lcm(a[1],b[1]);if(L>24)continue;const tot=a[0]*L/a[1]+b[0]*L/b[1];if(tot===L)continue;
-    const h=`${F(...a)} + ${F(...b)}`,it={h,a,b,L,tot};if((tot>L)===want){if(!good)good=it}else if(!bad.some(z=>z.h===h))bad.push(it)}
-  const g=good,sh=z=>`${F(z.a[0]*z.L/z.a[1],z.L)} + ${F(z.b[0]*z.L/z.b[1],z.L)} = ${F(z.tot,z.L)}`;
-  return {skill:'reason',p:`Which sum is <em>${want?'greater':'less'} than 1</em>?`,c:shuf([{h:g.h,ok:true},...bad.slice(0,3).map(z=>({h:z.h,ok:false,why:`${sh(z)}, which is ${z.tot>z.L?'more':'less'} than 1 whole (${F(z.L,z.L)}).`}))]),
-  ex:`${g.h} = ${sh(g)}. One whole is ${F(g.L,g.L)}, and ${g.tot} is ${want?'more':'less'} than ${g.L}. Shortcut: compare each fraction to ${F(1,2)}. Two fractions bigger than ${F(1,2)} make more than 1.`}}
-function restHalf(){const d=pick([6,8,10,12]),h=d/2;let p,q;do{p=ri(1,d-3);q=ri(1,h-1)}while(p+2*q>=d);const rest=d-p-2*q;
+function reasonable(lv){const want=Math.random()<.6,d=pick(lv===1?[5,6,8]:[6,8,10,12]);let good=null;const bad=[];
+  for(let t=0;t<800&&(!good||bad.length<3);t++){const a=ri(1,d-1),b=ri(1,d-1),tot=a+b;if(tot===d)continue;
+    const h=`${F(a,d)} + ${F(b,d)}`,it={h,a,b,tot};if((tot>d)===want){if(!good)good=it}else if(!bad.some(z=>z.h===h))bad.push(it)}
+  const g=good,sh=z=>`${F(z.a,d)} + ${F(z.b,d)} = ${F(z.tot,d)}`;
+  return {skill:'reason',p:`Which sum is <em>${want?'greater':'less'} than 1</em>?`,c:shuf([{h:g.h,ok:true},...bad.slice(0,3).map(z=>({h:z.h,ok:false,why:`${sh(z)}. One whole is ${F(d,d)}, and ${z.tot} is ${z.tot>d?'more':'less'} than ${d}.`}))]),
+  ex:`Same bottom number, so add the tops: ${sh(g)}. One whole is ${F(d,d)}. ${g.tot} is ${want?'more':'less'} than ${d}, so the sum is ${want?'greater':'less'} than 1.`,exv:bars(d,[[g.a,Y],[g.b,P]])}}
+function restHalf(){const d=pick([6,8,10,12]),h=d/2;let p,q;do{p=ri(1,d-2);q=ri(1,d-2)}while(p+q>=d);const rest=d-p-q;
   const c=pick([['flowers','roses','tulips','daisies'],['fruit in a bowl','apples','bananas','oranges'],['pets at the pet show','dogs','cats','fish'],['shirts in a drawer','red shirts','blue shirts','green shirts']]);
   const ans=2*rest>d?'More than':2*rest<d?'Less than':'Exactly',rel=ans==='Exactly'?'equal to':ans.toLowerCase();
   const why=`The ${c[3]} are ${F(rest,d)} and half is ${F(h,d)}. ${rest} is ${rel} ${h}.`;
-  return {skill:'rest',p:`Of the ${c[0]}, ${F(p,d)} are ${c[1]} and ${F(q,h)} are ${c[2]}. The rest are ${c[3]}. Are the ${c[3]} more than, less than, or exactly ${F(1,2)}?`,v:M()?bars(d,[[p,Y],[2*q,P]]):'',
-  c:['More than','Exactly','Less than'].map(x=>({h:`${x} ${F(1,2)}`,ok:x===ans,why})).concat([{h:`There are no ${c[3]}`,ok:false,why:`${c[1]} and ${c[2]} are only ${F(p+2*q,d)}, not the whole ${F(d,d)}. So some are ${c[3]}.`}]),
-  ex:`Change ${F(q,h)} to ${F(2*q,d)} first (don't add ${F(p,d)} + ${F(q,h)} as-is!). Together: ${F(p,d)} + ${F(2*q,d)} = ${F(p+2*q,d)}. The rest: ${F(d,d)} − ${F(p+2*q,d)} = ${F(rest,d)}. Half is ${F(h,d)}, so the ${c[3]} are ${ans.toLowerCase()} ${F(1,2)}.`,exv:bars(d,[[p,Y],[2*q,P],[rest,T]])}}
+  return {skill:'rest',p:`Of the ${c[0]}, ${F(p,d)} are ${c[1]} and ${F(q,d)} are ${c[2]}. The rest are ${c[3]}. Are the ${c[3]} more than, less than, or exactly ${F(1,2)}?`,v:M()?bars(d,[[p,Y],[q,P]]):'',
+  c:['More than','Exactly','Less than'].map(x=>({h:`${x} ${F(1,2)}`,ok:x===ans,why})).concat([{h:`There are no ${c[3]}`,ok:false,why:`${c[1]} and ${c[2]} are only ${F(p+q,d)}, not the whole ${F(d,d)}. So some are ${c[3]}.`}]),
+  ex:`Add the parts you know (same bottom number, add the tops): ${F(p,d)} + ${F(q,d)} = ${F(p+q,d)}. The rest: ${F(d,d)} − ${F(p+q,d)} = ${F(rest,d)}. Half of ${d} is ${h}, so half is ${F(h,d)}. The ${c[3]} are ${ans.toLowerCase()} ${F(1,2)}.`,exv:bars(d,[[p,Y],[q,P],[rest,T]])}}
 function wholes(lv){const [x,y]=two(),fd=pick([['pizza','pizzas','ate'],['sandwich','sandwiches','ate'],['smoothie','smoothies','drank'],['pie','pies','ate'],['cake','cakes','ate']]);
   let a,b;do{[a,b]=genPair(lv)}while(cmp(a,b)==='=');const same=Math.random()<.45,s=cmp(a,b),v=fd[2],L=lcm(a[1],b[1]),win=s==='>'?x:y;
   const p=same?`${x} ${v} ${F(...a)} of a ${fd[0]}. ${y} ${v} ${F(...b)} of the <b>same</b> ${fd[0]}. Who ${v} more?`:`${x} ${v} ${F(...a)} of a <b>small</b> ${fd[0]}. ${y} ${v} ${F(...b)} of a <b>large</b> ${fd[0]}. Who ${v} more?`;
@@ -372,7 +373,7 @@ function mixMulti(lv){const [w,n,d,N]=mixLv(lv);const sumW=w<=3?Array(w).fill(F(
 
 const GEN={unit:[unitSum],decomp:[decomp,decompMulti],missing:[missing1,missing2],compare:[compare],table:[famTable],wrong:[wrongOne],equiv:[equivLine],add:[addWord],sub:[subWhole,twoDays],reason:[reasonable],mixed:[mixToImp,impToMix,mixModel,mixMulti],rest:[restHalf],wholes:[wholes],div:[divExact],rem:[divRem]};
 const SKN={unit:'Unit fractions',decomp:'Decompose',missing:'Missing piece',compare:'Compare <, >, =',table:'Who has more? (tables)',wrong:'Find the wrong one',equiv:'Equivalent fractions',add:'Add word problems',sub:'Take away from 1 whole',reason:'More or less than 1',mixed:'Mixed numbers',rest:'"The rest" vs 1/2',wholes:'Different-size wholes',div:'Multiply then divide',rem:'Remainders'};
-const HINT={unit:'Count the pieces. Each piece is 1 over the bottom number.',decomp:'Add up the top numbers in each choice. The bottom number never changes.',missing:'Add the fractions you know. How many more do you need to reach the total?',compare:'Make the bottom numbers the same, or compare each fraction to 1/2.',table:'Change every fraction to the same bottom number, then compare the tops.',wrong:'Test each one. Make the bottoms match.',equiv:'Multiply or divide the top AND the bottom by the same number.',add:'Same bottom number? Add only the tops. The bottom stays the same.',sub:'One whole is the bottom number over itself, like 8/8. Then take away the part.',reason:'Is each fraction more or less than 1/2? Two fractions bigger than 1/2 make more than 1.',mixed:'One whole = bottom over bottom (like 4/4). Whole × bottom + top.',rest:'Change to the same bottom number. Add what you know, then find what is left.',wholes:'Are the wholes the SAME size? If not, you can\'t compare.',div:'First multiply to find the total. Then divide to share.',rem:'Do they need room for everyone (round up), or only full groups (don\'t)?'};
+const HINT={unit:'Count the pieces. Each piece is 1 over the bottom number.',decomp:'Add up the top numbers in each choice. The bottom number never changes.',missing:'Add the fractions you know. How many more do you need to reach the total?',compare:'Make the bottom numbers the same, or compare each fraction to 1/2.',table:'Change every fraction to the same bottom number, then compare the tops.',wrong:'Test each one. Make the bottoms match.',equiv:'Multiply or divide the top AND the bottom by the same number.',add:'Same bottom number? Add only the tops. The bottom stays the same.',sub:'One whole is the bottom number over itself, like 8/8. Then take away the part.',reason:'Same bottom number: add the tops. Is the total more or less than the bottom number?',mixed:'One whole = bottom over bottom (like 4/4). Whole × bottom + top.',rest:'Add the parts you know, take that away from the whole, then compare to half.',wholes:'Are the wholes the SAME size? If not, you can\'t compare.',div:'First multiply to find the total. Then divide to share.',rem:'Do they need room for everyone (round up), or only full groups (don\'t)?'};
 const WORLDS=[{id:'dec',name:'Decompose It',sub:'Break fractions apart',col:'#ff7a3d',sk:['unit','decomp','missing']},
   {id:'cmp',name:'Compare It',sub:'<, >, = and equal fractions',col:'#7a5cff',sk:['compare','table','wrong','equiv']},
   {id:'add',name:'Add & Subtract It',sub:'Word problems',col:'#ff5d73',sk:['add','sub','reason']},
