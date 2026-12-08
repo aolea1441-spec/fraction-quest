@@ -9,6 +9,7 @@
 <!--
 Fraction Quest — family-made practice game for TX Grade 4 fractions (TEKS 4.3) + 4.4 word problems.
 CHANGELOG
+v2.3 (2026-12-07) Teacher request: added back unlike-denominator sums as ESTIMATION questions (benchmark 1/2, TEKS 4.3F): "which sum is greater/less than 1" and "which is reasonable". Exact adding stays like-denominator.
 v2.2 (2026-12-07) Teacher request: addition/subtraction uses like denominators only ("greater/less than 1" and "the rest vs 1/2" rewritten). Comparing unlike fractions unchanged.
 v2.1 (2026-12-05) Shareable: player types their own name (no default name); "Change player name" link; no outside font downloads (zero outside connections); Reset also clears the name.
 v2.0 (2026-12-05) Teacher feedback build:
@@ -195,7 +196,7 @@ footer{text-align:center;color:#fff;font-size:13px;padding:0 16px 24px;opacity:.
   <div class="row"><button class="btn" id="statsHome">Back to game</button><button class="btn alt" id="reset">Reset all progress</button></div>
 </section>
 </main>
-<footer>v2.2 · Family-made practice, not a school or district resource · TX Grade 4 fractions (TEKS 4.3) and word problems · New numbers every question</footer>
+<footer>v2.3 · Family-made practice, not a school or district resource · TX Grade 4 fractions (TEKS 4.3) and word problems · New numbers every question</footer>
 
 <script>
 {
@@ -318,6 +319,20 @@ function reasonable(lv){const want=Math.random()<.6,d=pick(lv===1?[5,6,8]:[6,8,1
   const g=good,sh=z=>`${F(z.a,d)} + ${F(z.b,d)} = ${F(z.tot,d)}`;
   return {skill:'reason',p:`Which sum is <em>${want?'greater':'less'} than 1</em>?`,c:shuf([{h:g.h,ok:true},...bad.slice(0,3).map(z=>({h:z.h,ok:false,why:`${sh(z)}. One whole is ${F(d,d)}, and ${z.tot} is ${z.tot>d?'more':'less'} than ${d}.`}))]),
   ex:`Same bottom number, so add the tops: ${sh(g)}. One whole is ${F(d,d)}. ${g.tot} is ${want?'more':'less'} than ${d}, so the sum is ${want?'greater':'less'} than 1.`,exv:bars(d,[[g.a,Y],[g.b,P]])}}
+const vsHalf=f=>{const t=2*f[0];return t>f[1]?'>':t<f[1]?'<':'='};
+const halfTxt=f=>{const h=f[1]/2,hs=Number.isInteger(h)?h:`${Math.floor(h)}½`,r=vsHalf(f);return `${F(...f)} is ${r==='>'?'more than':r==='<'?'less than':'exactly'} ${F(1,2)} (half of ${f[1]} is ${hs}, and the top is ${f[0]})`};
+function estPair(D){for(;;){const a=randFrac(D),b=randFrac(D);if(a[1]===b[1])continue;const ra=vsHalf(a),rb=vsHalf(b);if(ra==='='&&rb==='=')continue;if(ra!==rb&&ra!=='='&&rb!=='=')continue;
+  const big=ra==='>'||rb==='>';return {a,b,big,h:`${F(...a)} + ${F(...b)}`}}}
+function estRule(z){const ra=vsHalf(z.a),rb=vsHalf(z.b);return ra==='='||rb==='='?(z.big?`Half plus more than half is more than 1 whole.`:`Half plus less than half is less than 1 whole.`):(z.big?'Two parts that are each more than half add up to more than 1 whole.':'Two parts that are each less than half add up to less than 1 whole.')}
+function halfBars(a,b){return cmpBars(a,b).replace('</svg>','<line x1="279" x2="279" y1="0" y2="116" stroke="#ff5d73" stroke-width="4" stroke-dasharray="8 6"/><text x="279" y="0" dy="-2" text-anchor="middle"></text></svg>')}
+function estimateSum(lv){const D=lv===1?[2,3,4,5,6,8]:[2,3,4,5,6,8,10,12],stmt=M(),want=Math.random()<.55;
+  const full=z=>`${halfTxt(z.a)}. ${halfTxt(z.b)}. ${estRule(z)}`;
+  if(stmt){const ps=[];while(ps.length<4){const z=estPair(D);if(!ps.some(y=>y.h===z.h))ps.push(z)}
+    const c=ps.map((z,i)=>{const claimBig=i===0?z.big:!z.big;return {h:`${z.h} ${claimBig?'&gt;':'&lt;'} 1`,ok:i===0,why:`Not reasonable. ${full(z)}`}});
+    return {skill:'estimate',p:`Use ${F(1,2)} to estimate. Which of these is <em>reasonable</em>?`,c:shuf(c),ex:`${full(ps[0])} So ${ps[0].h} ${ps[0].big?'&gt;':'&lt;'} 1 is reasonable. The red dashed line below shows half.`,exv:halfBars(ps[0].a,ps[0].b)}}
+  let good=null;const bad=[];while(!good||bad.length<3){const z=estPair(D);if(z.big===want){if(!good)good=z}else if(bad.length<3&&!bad.some(y=>y.h===z.h))bad.push(z)}
+  return {skill:'estimate',p:`Don't add! Use ${F(1,2)} to estimate. Which sum is <em>${want?'greater':'less'} than 1</em>?`,c:shuf([{h:good.h,ok:true},...bad.map(z=>({h:z.h,ok:false,why:`${full(z)} So this sum is ${z.big?'more':'less'} than 1.`}))]),
+  ex:`${full(good)} The red dashed line below shows half.`,exv:halfBars(good.a,good.b)}}
 function restHalf(){const d=pick([6,8,10,12]),h=d/2;let p,q;do{p=ri(1,d-2);q=ri(1,d-2)}while(p+q>=d);const rest=d-p-q;
   const c=pick([['flowers','roses','tulips','daisies'],['fruit in a bowl','apples','bananas','oranges'],['pets at the pet show','dogs','cats','fish'],['shirts in a drawer','red shirts','blue shirts','green shirts']]);
   const ans=2*rest>d?'More than':2*rest<d?'Less than':'Exactly',rel=ans==='Exactly'?'equal to':ans.toLowerCase();
@@ -371,12 +386,12 @@ function mixMulti(lv){const [w,n,d,N]=mixLv(lv);const sumW=w<=3?Array(w).fill(F(
   return {skill:'mixed',p:`Select <b>TWO</b> that are equal to ${MX(w,n,d)}.`,v:M()?model(N,d):'',c:shuf([{h:F(N,d),ok:true},{h:sumW,ok:true},...wrongs.map(([h,why])=>({h,ok:false,why}))]),
   ex:`${MX(w,n,d)} = ${w} whole${s_(w)} + ${F(n,d)}. Each whole is ${F(d,d)}, so it's ${sumW} = ${F(N,d)}.`}}
 
-const GEN={unit:[unitSum],decomp:[decomp,decompMulti],missing:[missing1,missing2],compare:[compare],table:[famTable],wrong:[wrongOne],equiv:[equivLine],add:[addWord],sub:[subWhole,twoDays],reason:[reasonable],mixed:[mixToImp,impToMix,mixModel,mixMulti],rest:[restHalf],wholes:[wholes],div:[divExact],rem:[divRem]};
-const SKN={unit:'Unit fractions',decomp:'Decompose',missing:'Missing piece',compare:'Compare <, >, =',table:'Who has more? (tables)',wrong:'Find the wrong one',equiv:'Equivalent fractions',add:'Add word problems',sub:'Take away from 1 whole',reason:'More or less than 1',mixed:'Mixed numbers',rest:'"The rest" vs 1/2',wholes:'Different-size wholes',div:'Multiply then divide',rem:'Remainders'};
-const HINT={unit:'Count the pieces. Each piece is 1 over the bottom number.',decomp:'Add up the top numbers in each choice. The bottom number never changes.',missing:'Add the fractions you know. How many more do you need to reach the total?',compare:'Make the bottom numbers the same, or compare each fraction to 1/2.',table:'Change every fraction to the same bottom number, then compare the tops.',wrong:'Test each one. Make the bottoms match.',equiv:'Multiply or divide the top AND the bottom by the same number.',add:'Same bottom number? Add only the tops. The bottom stays the same.',sub:'One whole is the bottom number over itself, like 8/8. Then take away the part.',reason:'Same bottom number: add the tops. Is the total more or less than the bottom number?',mixed:'One whole = bottom over bottom (like 4/4). Whole × bottom + top.',rest:'Add the parts you know, take that away from the whole, then compare to half.',wholes:'Are the wholes the SAME size? If not, you can\'t compare.',div:'First multiply to find the total. Then divide to share.',rem:'Do they need room for everyone (round up), or only full groups (don\'t)?'};
+const GEN={unit:[unitSum],decomp:[decomp,decompMulti],missing:[missing1,missing2],compare:[compare],table:[famTable],wrong:[wrongOne],equiv:[equivLine],add:[addWord],sub:[subWhole,twoDays],reason:[reasonable],estimate:[estimateSum],mixed:[mixToImp,impToMix,mixModel,mixMulti],rest:[restHalf],wholes:[wholes],div:[divExact],rem:[divRem]};
+const SKN={unit:'Unit fractions',decomp:'Decompose',missing:'Missing piece',compare:'Compare <, >, =',table:'Who has more? (tables)',wrong:'Find the wrong one',equiv:'Equivalent fractions',add:'Add word problems',sub:'Take away from 1 whole',reason:'More or less than 1 (same bottoms)',estimate:'Estimate sums with 1/2',mixed:'Mixed numbers',rest:'"The rest" vs 1/2',wholes:'Different-size wholes',div:'Multiply then divide',rem:'Remainders'};
+const HINT={unit:'Count the pieces. Each piece is 1 over the bottom number.',decomp:'Add up the top numbers in each choice. The bottom number never changes.',missing:'Add the fractions you know. How many more do you need to reach the total?',compare:'Make the bottom numbers the same, or compare each fraction to 1/2.',table:'Change every fraction to the same bottom number, then compare the tops.',wrong:'Test each one. Make the bottoms match.',equiv:'Multiply or divide the top AND the bottom by the same number.',add:'Same bottom number? Add only the tops. The bottom stays the same.',sub:'One whole is the bottom number over itself, like 8/8. Then take away the part.',reason:'Same bottom number: add the tops. Is the total more or less than the bottom number?',estimate:'Don\'t add. Is each fraction more or less than 1/2? Compare the top to half of the bottom.',mixed:'One whole = bottom over bottom (like 4/4). Whole × bottom + top.',rest:'Add the parts you know, take that away from the whole, then compare to half.',wholes:'Are the wholes the SAME size? If not, you can\'t compare.',div:'First multiply to find the total. Then divide to share.',rem:'Do they need room for everyone (round up), or only full groups (don\'t)?'};
 const WORLDS=[{id:'dec',name:'Decompose It',sub:'Break fractions apart',col:'#ff7a3d',sk:['unit','decomp','missing']},
   {id:'cmp',name:'Compare It',sub:'<, >, = and equal fractions',col:'#7a5cff',sk:['compare','table','wrong','equiv']},
-  {id:'add',name:'Add & Subtract It',sub:'Word problems',col:'#ff5d73',sk:['add','sub','reason']},
+  {id:'add',name:'Add & Subtract It',sub:'Word problems',col:'#ff5d73',sk:['add','sub','reason','estimate']},
   {id:'mxd',name:'Mixed Numbers',sub:'Mixed ↔ improper fractions',col:'#0b6fb8',sk:['mixed']},
   {id:'mix',name:'Mix It Up',sub:'Tricky ones + division',col:'#1fa35f',sk:['rest','wholes','div','rem']}];
 const ALLSK=Object.keys(GEN);
